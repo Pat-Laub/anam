@@ -7,7 +7,7 @@ penalties, and interaction effects.
 
 Quickstart::
 
-    from anam import ANAM
+    from actuarialnam import ANAM
     model = ANAM(distribution="poisson", exposure="expo",
                  monotone={"bm": "increasing"}, smoothness=1e-3)
     model.fit(train, train["nclaims"], X_val=val, y_val=val["nclaims"])
@@ -21,12 +21,12 @@ engine directly via ``ANAMModule`` and the lower-level helpers, all still
 exported below.
 """
 
-from anam.model import ANAMModule
+from actuarialnam.model import ANAMModule
 
 # The headline export ``ANAM`` is the user-facing wrapper (api.py). Power users
 # who want the raw nn.Module engine can use ``ANAMModule``.
-from anam.api import ANAM
-from anam.losses import (
+from actuarialnam.api import ANAM
+from actuarialnam.losses import (
     gamma_nll,
     poisson_nll,
     gaussian_nll,
@@ -35,10 +35,10 @@ from anam.losses import (
     DISTRIBUTIONS,
     resolve_distribution,
 )
-from anam.subnet import Subnet, EmbeddingSubnet
-from anam.lattice import PWLCalibration, Lattice, Lattice1D, MonotonicSubnet
-from anam.optimizer import train_anam, TrainingConfig, prepare_data
-from anam.utils import (
+from actuarialnam.subnet import Subnet, EmbeddingSubnet
+from actuarialnam.lattice import PWLCalibration, Lattice, Lattice1D, MonotonicSubnet
+from actuarialnam.optimizer import train_anam, TrainingConfig, prepare_data
+from actuarialnam.utils import (
     generate_synthetic_data,
     build_feature_configs,
     remove_outliers_iqr,
@@ -47,7 +47,7 @@ from anam.utils import (
     plot_interaction_heatmap,
     plot_variable_importance,
 )
-from anam.sparsity import (
+from actuarialnam.sparsity import (
     SparsityConfig,
     SelectionResult,
     train_ensemble_main_effects,

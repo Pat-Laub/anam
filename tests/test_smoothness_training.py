@@ -5,7 +5,7 @@ errors and that loss actually decreases over the short training run.
 
 import torch
 
-from anam import (
+from actuarialnam import (
     TrainingConfig,
     build_feature_configs,
     gamma_nll,
@@ -13,7 +13,7 @@ from anam import (
     prepare_data,
     train_anam,
 )
-from anam.model import ANAMModule
+from actuarialnam.model import ANAMModule
 
 
 def test_smoothness_and_marginal_clarity_train_and_decrease():

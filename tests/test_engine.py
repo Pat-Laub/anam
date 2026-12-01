@@ -11,18 +11,18 @@ import pandas as pd
 import pytest
 import torch
 
-from anam.losses import (
+from actuarialnam.losses import (
     resolve_distribution,
     DISTRIBUTIONS,
     poisson_nll,
     gamma_nll,
     gaussian_nll,
 )
-from anam.sparsity import _find_elbow, train_ensemble_main_effects, compute_ensemble_importance
-from anam.sparsity import SparsityConfig
-from anam.utils import build_feature_configs
-from anam.model import ANAMModule
-from anam.optimizer import TrainingConfig, evaluate, prepare_data, train_anam
+from actuarialnam.sparsity import _find_elbow, train_ensemble_main_effects, compute_ensemble_importance
+from actuarialnam.sparsity import SparsityConfig
+from actuarialnam.utils import build_feature_configs
+from actuarialnam.model import ANAMModule
+from actuarialnam.optimizer import TrainingConfig, evaluate, prepare_data, train_anam
 
 
 class TestResolveDistribution:

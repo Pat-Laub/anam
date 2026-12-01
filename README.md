@@ -1,4 +1,4 @@
-# Actuarial NAM (`anam`)
+# Actuarial NAM (`actuarialnam`)
 
 An _inherently interpretable_ deep learning model for general insurance pricing. Each
 covariate (and pairwise interaction) gets its own neural network, which get combined in a similar manner to the GAM, yet it learns nonlinear shape functions from the data instead of being told them.
@@ -7,7 +7,7 @@ $$
   \hat{y}_i = g^{-1}\bigl( \beta_0 + f_1(x_{i,1}) + f_2(x_{i,2}) + \dots + f_p(x_{i,p}) \bigr)
 $$
 
-`anam` fits these with a Poisson / Gamma / Gaussian likelihood, an exposure
+`actuarialnam` fits these with a Poisson / Gamma / Gaussian likelihood, an exposure
 offset (so frequency modelling is handled correctly, exactly as in a Poisson GLM),
 optional _monotonicity_ constraints via monotonic lattice subnets, a roughness
 penalty for smooth shape functions, and automatic selection of both main effects
@@ -22,7 +22,7 @@ Pricing_ (Laub, Pho & Wong, 2026).
 Deep learning has repeatedly outperformed GLMs on predictive accuracy for claim
 modelling, but adoption in insurance is held back by the "black box" problem:
 regulators, reinsurers and customers all need to see _why_ a premium is what it
-is. `anam` is built on a concrete, mathematically formulated interpretability
+is. `actuarialnam` is built on a concrete, mathematically formulated interpretability
 framework (constrained optimisation under interpretability constraints, à la
 Rudin) rather than post-hoc explanation. Because each $f_j$ is a dedicated
 subnetwork, the model's full internal logic is exposed by construction: you can
@@ -44,9 +44,9 @@ top of the NAM backbone:
 
 ```bash
 # with uv (recommended):
-uv pip install anam @ git+ssh://git@github.com/Pat-Laub/anam.git
+uv pip install "actuarialnam @ git+ssh://git@github.com/Pat-Laub/anam.git"
 # or, with pip:
-pip install "anam @ git+ssh://git@github.com/Pat-Laub/anam.git"
+pip install "actuarialnam @ git+ssh://git@github.com/Pat-Laub/anam.git"
 ```
 
 To hack on the source, clone and install editable:
@@ -61,14 +61,14 @@ Python ≥ 3.12, with `torch`, `numpy`, `pandas`, `matplotlib` and `scikit-learn
 
 ## Quickstart
 
-`anam` works on the raw data: continuous vs categorical is read off the dtypes,
+`actuarialnam` works on the raw data: continuous vs categorical is read off the dtypes,
 and standardising / encoding happens inside the model and is reused for
 `predict` and plotting. Exposure enters as a multiplicative _offset_
 ($\log \mu = \beta_0 + \sum_j f_j(x_j) + \log(\text{expo})$), never as an
 ordinary feature.
 
 ```python
-from anam import ANAM
+from actuarialnam import ANAM
 
 # Assuming X_train, y_train, X_val, y_val are loaded here.
 
@@ -158,14 +158,14 @@ well-supported region is visible at a glance.
 uv run pytest tests/ -v
 ```
 
-See `src/anam/` for the implementation. The
-headline user-facing class `ANAM` lives in [`src/anam/api.py`](src/anam/api.py);
+See `src/actuarialnam/` for the implementation. The
+headline user-facing class `ANAM` lives in [`src/actuarialnam/api.py`](src/actuarialnam/api.py);
 the model, lattice, losses, optimizer and sparsity modules underneath are the
 computational core.
 
 ## Citation
 
-If you use `anam` in your work, please cite the accompanying paper.
+If you use `actuarialnam` in your work, please cite the accompanying paper.
 
 ```bibtex
 @article{laub2026anam,

@@ -13,8 +13,8 @@ from torch.utils.data import DataLoader, TensorDataset
 from typing import Callable
 from dataclasses import dataclass
 
-from anam.model import ANAM
-from anam.losses import gamma_nll, smoothness_penalty, marginal_clarity_penalty
+from actuarialnam.model import ANAM
+from actuarialnam.losses import gamma_nll, smoothness_penalty, marginal_clarity_penalty
 
 
 @dataclass

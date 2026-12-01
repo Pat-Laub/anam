@@ -9,8 +9,8 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from anam.subnet import Subnet, EmbeddingSubnet
-from anam.lattice import MonotonicSubnet
+from actuarialnam.subnet import Subnet, EmbeddingSubnet
+from actuarialnam.lattice import MonotonicSubnet
 
 
 def interaction_supported(config1: dict, config2: dict) -> bool:
@@ -455,6 +455,6 @@ class ANAMModule(nn.Module):
 
 
 # Backward-compatibility alias: the raw engine used to be exported as ``ANAM``.
-# Old code importing ``from anam.model import ANAM`` keeps working. The
-# package-level ``anam.ANAM`` name is the user-facing wrapper (see api.py).
+# Old code importing ``from actuarialnam.model import ANAM`` keeps working. The
+# package-level ``actuarialnam.ANAM`` name is the user-facing wrapper (see api.py).
 ANAM = ANAMModule

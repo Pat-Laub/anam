@@ -10,8 +10,8 @@ import pandas as pd
 import pytest
 import torch
 
-from anam import ANAM
-from anam.model import ANAMModule
+from actuarialnam import ANAM
+from actuarialnam.model import ANAMModule
 
 
 @pytest.fixture

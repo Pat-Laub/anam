@@ -17,9 +17,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import anam.sparsity as sparsity
-from anam import ANAM
-from anam.utils import generate_synthetic_data
+import actuarialnam.sparsity as sparsity
+from actuarialnam import ANAM
+from actuarialnam.utils import generate_synthetic_data
 
 
 # True structure of generate_synthetic_data: mains X1,X2; interactions

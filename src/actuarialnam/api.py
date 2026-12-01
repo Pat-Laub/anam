@@ -2,7 +2,7 @@
 User-facing ANAM wrapper.
 
 This module defines the ``ANAM`` class that most users interact with: a thin,
-``drn``-style wrapper around the raw :class:`~anam.model.ANAMModule` engine. The
+``drn``-style wrapper around the raw :class:`~actuarialnam.model.ANAMModule` engine. The
 wrapper owns preprocessing (standardise continuous columns, ordinal-encode
 categoricals, remember the transforms), is built lazily at the first ``fit`` from
 the raw DataFrame, maps ``distribution="poisson"`` to a loss + link, treats
@@ -25,11 +25,11 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from torch import Tensor
 
-from anam import sparsity
-from anam.losses import resolve_distribution
-from anam.model import ANAMModule, interaction_supported
-from anam.optimizer import TrainingConfig, train_anam
-from anam.sparsity import SparsityConfig
+from actuarialnam import sparsity
+from actuarialnam.losses import resolve_distribution
+from actuarialnam.model import ANAMModule, interaction_supported
+from actuarialnam.optimizer import TrainingConfig, train_anam
+from actuarialnam.sparsity import SparsityConfig
 
 
 class ANAM:
@@ -401,7 +401,7 @@ class ANAM:
     def _screening_config(
         self, ensemble_size, ensemble_epochs, ensemble_patience, verbose
     ):
-        """Assemble a :class:`~anam.sparsity.SparsityConfig` for the screens.
+        """Assemble a :class:`~actuarialnam.sparsity.SparsityConfig` for the screens.
 
         Subnet sizes come from the wrapper's architecture; ``ensemble_size`` and
         the optional epoch/patience overrides come from the ranking methods. When
@@ -1469,7 +1469,7 @@ class ANAM:
 
         checkpoint = {
             "format": "anam-checkpoint",
-            "version": __import__("anam").__version__,
+            "version": __import__("actuarialnam").__version__,
             "constructor_kwargs": constructor_kwargs,
             # Fitted preprocessing.
             "scalers_": self.scalers_,
@@ -1532,7 +1532,7 @@ class ANAM:
             raise RuntimeError(
                 f"{path!r} is not a v0.2 ANAM checkpoint. It looks like a raw "
                 "state_dict or an incompatible file; regenerate it with "
-                "ANAM.save() using anam >= 0.2."
+                "ANAM.save() from version 0.2 or later."
             )
 
         model = cls(**checkpoint["constructor_kwargs"])

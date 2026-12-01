@@ -4,7 +4,7 @@ Tests for Dykstra projection algorithm.
 
 import pytest
 import torch
-from anam.lattice import dykstra_projection
+from actuarialnam.lattice import dykstra_projection
 
 
 class TestDykstraProjection:

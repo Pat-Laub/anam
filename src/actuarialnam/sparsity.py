@@ -19,9 +19,9 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from anam.losses import gamma_nll
-from anam.model import ANAM, interaction_supported
-from anam.optimizer import TrainingConfig, train_anam
+from actuarialnam.losses import gamma_nll
+from actuarialnam.model import ANAM, interaction_supported
+from actuarialnam.optimizer import TrainingConfig, train_anam
 
 
 def _find_elbow(scores) -> int:

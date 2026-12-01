@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 import torch
 
-from anam import ANAM, SparsityConfig
-from anam.optimizer import compute_smoothness_penalties
+from actuarialnam import ANAM, SparsityConfig
+from actuarialnam.optimizer import compute_smoothness_penalties
 
 
 def nam(**kwargs):
@@ -101,7 +101,7 @@ class TestRefit:
         rng = np.random.default_rng(0)
         X = pd.DataFrame(rng.normal(size=(1000, 3)), columns=["x0", "x1", "x2"])
         monkeypatch.setattr(
-            "anam.api.SparsityConfig",
+            "actuarialnam.api.SparsityConfig",
             lambda **k: SparsityConfig(
                 **{**k, "num_ensemble": 1, "ensemble_epochs": 100, "batch_size": 100}
             ),

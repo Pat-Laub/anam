@@ -10,7 +10,7 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from anam.subnet import RunningMeanCenter
+from actuarialnam.subnet import RunningMeanCenter
 
 
 def dykstra_projection(

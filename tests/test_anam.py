@@ -6,7 +6,7 @@ import pytest
 import torch
 import numpy as np
 
-from anam import (
+from actuarialnam import (
     gamma_nll,
     poisson_nll,
     smoothness_penalty,
@@ -20,9 +20,9 @@ from anam import (
     select_main_effects,
     select_interactions,
 )
-from anam.model import ANAMModule as ANAM
-from anam.lattice import project_monotonic_1d, dykstra_projection, PWLCalibration, MonotonicSubnet
-from anam.subnet import Subnet, RunningMeanCenter
+from actuarialnam.model import ANAMModule as ANAM
+from actuarialnam.lattice import project_monotonic_1d, dykstra_projection, PWLCalibration, MonotonicSubnet
+from actuarialnam.subnet import Subnet, RunningMeanCenter
 
 
 class TestLossFunctions:
