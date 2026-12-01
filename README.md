@@ -1,171 +1,130 @@
-# Actuarial NAM (`actuarialnam`)
+# actuarialnam
 
-An _inherently interpretable_ deep learning model for general insurance pricing. Each
-covariate (and pairwise interaction) gets its own neural network, which get combined in a similar manner to the GAM, yet it learns nonlinear shape functions from the data instead of being told them.
+The **Actuarial Neural Additive Model** (ANAM): an interpretable deep learning
+model for general insurance pricing, written in PyTorch.
 
-$$
-  \hat{y}_i = g^{-1}\bigl( \beta_0 + f_1(x_{i,1}) + f_2(x_{i,2}) + \dots + f_p(x_{i,p}) \bigr)
-$$
+```python
+from actuarialnam import ANAM   # pip install actuarialnam
+```
 
-`actuarialnam` fits these with a Poisson / Gamma / Gaussian likelihood, an exposure
-offset (so frequency modelling is handled correctly, exactly as in a Poisson GLM),
-optional _monotonicity_ constraints via monotonic lattice subnets, a roughness
-penalty for smooth shape functions, and automatic selection of both main effects
-and pairwise interactions.
+Like a GAM, the model adds up one shape function per rating factor, plus a few
+selected pairwise interactions:
 
-This package is the reference implementation of the **Actuarial Neural Additive
-Model** introduced in _An Interpretable Deep Learning Model for General Insurance
-Pricing_ (Laub, Pho & Wong, 2026).
+```
+g(mu) = bias + f_1(x_1) + ... + f_p(x_p) + sum of selected f_jk(x_j, x_k) + offset
+```
 
-## Why an interpretable model
+Each shape function is a small neural network, so it learns its shape from the
+data, yet every term can still be plotted and read on its own. On top of this
+additive structure the package adds the requirements of a pricing model:
 
-Deep learning has repeatedly outperformed GLMs on predictive accuracy for claim
-modelling, but adoption in insurance is held back by the "black box" problem:
-regulators, reinsurers and customers all need to see _why_ a premium is what it
-is. `actuarialnam` is built on a concrete, mathematically formulated interpretability
-framework (constrained optimisation under interpretability constraints, à la
-Rudin) rather than post-hoc explanation. Because each $f_j$ is a dedicated
-subnetwork, the model's full internal logic is exposed by construction: you can
-read off every shape function and every interaction, weighted by where the data
-actually is. The package imposes three practical interpretability requirements on
-top of the NAM backbone:
+- **Sparsity:** a three-stage selection procedure keeps only the material main
+  effects and interactions.
+- **Smoothness:** a roughness penalty keeps continuous effects from overfitting.
+- **Monotonicity:** a factor such as a bonus-malus score can be forced to only
+  increase (or decrease), using lattice subnetworks that guarantee it everywhere,
+  not just on the training data.
+- **Exposure:** an offset column, exactly as in a Poisson GLM.
 
-- **Sparsity** — a three-stage variable-selection procedure (ensemble main-effect
-  ranking, then interaction selection under the strong-heredity principle, then
-  fine-tuning) trims the model to only the material terms.
-- **Smoothness** — a roughness penalty (second-derivative, finite-difference
-  approximated) keeps continuous shape functions from overfitting.
-- **Monotonicity** — features that must move one way with the response (e.g. a
-  bonus-malus score) are modelled with a constrained monotonic _lattice_ subnet,
-  which guarantees the constraint at every point in the input domain — not merely
-  penalised.
+It supports Poisson, gamma and Gaussian responses. This is the reference
+implementation of the model in
+[Laub, Pho & Wong (2026)](https://doi.org/10.1016/j.insmatheco.2026.103270).
 
 ## Install
 
 ```bash
-# with uv (recommended):
-uv pip install "actuarialnam @ git+ssh://git@github.com/Pat-Laub/anam.git"
-# or, with pip:
-pip install "actuarialnam @ git+ssh://git@github.com/Pat-Laub/anam.git"
+pip install actuarialnam
 ```
 
-To hack on the source, clone and install editable:
+or, for the development version:
 
 ```bash
-git clone git@github.com:Pat-Laub/anam.git
-cd anam && uv pip install -e .      # or: pip install -e .
+pip install "actuarialnam @ git+https://github.com/Pat-Laub/anam.git"
 ```
 
-Python ≥ 3.12, with `torch`, `numpy`, `pandas`, `matplotlib` and `scikit-learn`
-(see [`pyproject.toml`](pyproject.toml)).
+It needs Python 3.12 or newer.
 
 ## Quickstart
 
-`actuarialnam` works on the raw data: continuous vs categorical is read off the dtypes,
-and standardising / encoding happens inside the model and is reused for
-`predict` and plotting. Exposure enters as a multiplicative _offset_
-($\log \mu = \beta_0 + \sum_j f_j(x_j) + \log(\text{expo})$), never as an
-ordinary feature.
+The model takes the raw data frame. Continuous and categorical columns are read
+from the dtypes, and the standardising and encoding are stored in the model, so
+`predict` and the plots work in the original units.
 
 ```python
 from actuarialnam import ANAM
 
-# Assuming X_train, y_train, X_val, y_val are loaded here.
-
 model = ANAM(
-    distribution="poisson",         # log link + Poisson NLL
-    exposure="expo",                # offset column: log(expo) added to the predictor
-    monotone={"bm": "increasing"},  # bonus-malus must be increasing
-    smoothness=1e-3,                # roughness penalty on continuous main effects
+    distribution="poisson",         # log link and Poisson loss
+    exposure="expo",                # log(expo) is added as an offset
+    monotone={"bm": "increasing"},  # bonus-malus effect can only increase
+    smoothness=1e-3,                # roughness penalty on continuous effects
 )
 
-# fit() runs variable selection by default (features="auto", interactions="auto")
-# and then fine-tunes the chosen terms.
-model.fit(X_train, y_train,
-          X_val=X_val, y_val=y_val,
+# By default, fit() selects the main effects and interactions, then fits them.
+model.fit(X_train, y_train, X_val=X_val, y_val=y_val,
           epochs=300, batch_size=5000, lr=0.01, patience=40, random_state=2000)
 
-model.features_, model.interactions_           # what survived selection
-model.plot_selection()                         # both screening charts, elbow cutoffs marked
-model.plot_effects(["ageph", "bm", "power"])   # shape functions, axes in original units
-model.importance()                             # pd.Series, variance-based, sorted
-model.predict(X_val)                            # E[claims], exposure offset included
+model.features_, model.interactions_   # the selected terms
+model.predict(X_test)                  # expected claim counts, exposure included
 ```
 
-### Assess, then select
+## Choosing the terms yourself
 
-The paper's workflow is to _look at the screening charts and then decide_, rather
-than trust a fixed cutoff. Run the stages explicitly and pick the elbows yourself:
+Rather than trusting the automatic cutoffs, you can look at the rankings and then
+decide:
 
 ```python
-model = ANAM(distribution="poisson", exposure="expo",
-             monotone={"bm": "increasing"}, smoothness=1e-3)
+model.rank_main_effects(X_train, y_train, X_val=X_val, y_val=y_val, random_state=2000)
+model.plot_main_effect_importance()
 
-model.rank_main_effects(X_train, y_train,
-                         X_val=X_val, y_val=y_val, random_state=2000)
-model.plot_main_effect_importance()           # variance-importance scree plot
-
-model.rank_interactions(X_train, y_train,
-                        X_val=X_val, y_val=y_val,
+model.rank_interactions(X_train, y_train, X_val=X_val, y_val=y_val,
                         n_main=7, random_state=2000)
-model.plot_interaction_importance()          # validation-loss improvement per pair
+model.plot_interaction_importance()
 
-model.choose(n_main=7, n_interactions=6)      # lock in the cutoffs
-model.fit(X_train, y_train,
-          X_val=X_val, y_val=y_val,
+model.choose(n_main=7, n_interactions=6)
+model.fit(X_train, y_train, X_val=X_val, y_val=y_val,
           epochs=300, batch_size=5000, lr=0.01, patience=40, random_state=2000)
 ```
 
-- `rank_main_effects` trains an ensemble of shallow NAMs and scores each
-  covariate by the _variance of its shape function across the training data_ — a
-  proxy for how much signal it carries — without yet committing to a cutoff.
-- `rank_interactions` scores every pairwise term that passes the **strong
-  heredity** rule (a pair is only considered if _both_ of its main effects
-  survived the previous stage), measuring how much each candidate improves the
-  validation loss over the mains-only baseline.
-- `choose` freezes the cutoffs; `fit` then fine-tunes the chosen terms with the
-  smoothness / monotonicity constraints active.
+- `rank_main_effects` trains an ensemble of small main-effect models and scores
+  each factor by how much its shape function varies over the data.
+- `rank_interactions` scores each pair of kept main effects by how much it
+  improves the validation loss.
+- `choose` fixes the cutoffs, and `fit` then trains the chosen terms with the
+  smoothness and monotonicity constraints.
 
-## Reading the results
+## Reading the model
 
-Each shape curve is the feature's contribution to the linear predictor $g(\mu)$
-(log-rate under a Poisson); on the original scale, $\exp(f_j)$ is a
-_multiplier_ on the expected claim count.
+Each shape function is a contribution to the linear predictor. Under a log link,
+`exp(f_j)` is a multiplier on the expected claim count.
 
 ```python
-grid, values = model.effect("bm")          # raw curve (or category → value map)
-model.plot_effect("bm")                     # single main effect
-model.plot_effect("long", "lat")            # pairwise interaction surface
-model.plot_effects(["ageph", "bm", "power"]) # panel of main effects
+model.plot_effects(["ageph", "bm", "power"])   # several main effects
+model.plot_effect("fuel")                      # a categorical factor, one bar per level
+model.plot_effect("long", "lat")               # an interaction surface
+grid, values = model.effect("bm")              # the numbers behind a plot
+model.predict_components(X_test)               # each term's contribution, per policy
+model.importance()                             # variance of each term over the data
 ```
 
-Categorical features give one value per level — drawn as a bar chart with the
-real category labels, still in log-rate units — handled by an embedding rather
-than an MLP, but read the same way: $\exp(f_\text{fuel})$ is a multiplier on the
-expected count.
+Saving and loading keeps the preprocessing:
 
-### Variable importance
+```python
+model.save("model.pt")
+model = ANAM.load("model.pt")
+```
 
-The variance-based `importance()` measures the spread of each
-shape function _across the actual training data_, so a curve that only swings
-where there is no data scores near zero (≈ ×1.00 multiplier) and is correctly
-flagged as negligible. Continuous-effect plots include a decile rug so the
-well-supported region is visible at a glance.
+Categories not seen in training get zero effect.
 
 ## Development
 
 ```bash
-uv run pytest tests/ -v
+git clone https://github.com/Pat-Laub/anam.git
+cd anam
+uv run pytest
 ```
 
-See `src/actuarialnam/` for the implementation. The
-headline user-facing class `ANAM` lives in [`src/actuarialnam/api.py`](src/actuarialnam/api.py);
-the model, lattice, losses, optimizer and sparsity modules underneath are the
-computational core.
-
 ## Citation
-
-If you use `actuarialnam` in your work, please cite the accompanying paper.
 
 ```bibtex
 @article{laub2026anam,
@@ -174,5 +133,10 @@ If you use `actuarialnam` in your work, please cite the accompanying paper.
   journal = {Insurance: Mathematics and Economics},
   year    = {2026},
   pages   = {103270},
+  doi     = {10.1016/j.insmatheco.2026.103270},
 }
 ```
+
+## License
+
+MIT
