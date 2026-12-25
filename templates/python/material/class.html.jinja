@@ -1,0 +1,16 @@
+{% extends "_base/class.html.jinja" %}
+
+{% block signature scoped %}
+  {% if not config.show_source %}{{ super() }}{% endif %}
+{% endblock signature %}
+
+{% block contents scoped %}
+  {% if config.show_source and class.source %}
+    <details class="mkdocstrings-source" open>
+      <summary><code>{{ class|source_location }}</code></summary>
+      {{ class.source|highlight(language="python", linestart=class.lineno or 0, linenums=True, id_prefix=html_id ~ "--source--") }}
+    </details>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock contents %}

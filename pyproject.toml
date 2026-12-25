@@ -28,6 +28,7 @@ Paper = "https://doi.org/10.1016/j.insmatheco.2026.103270"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+docs = ["zensical", "mkdocstrings-python", "ruff"]
 
 [build-system]
 requires = ["hatchling"]

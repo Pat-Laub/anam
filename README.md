@@ -124,6 +124,16 @@ cd anam
 uv run pytest
 ```
 
+The docs site explains the model equation by equation, each followed by the code
+that computes it. Build it with [Zensical](https://zensical.org):
+
+```bash
+uv run --group docs zensical serve
+```
+
+The figures in `docs/figures` are real output of the package, drawn by
+`uv run python scripts/docs_figures.py`. Rerun it after changing the model code.
+
 ## Citation
 
 ```bibtex

@@ -61,10 +61,14 @@ class ANAM:
         exposure: Name of an exposure column used as a Poisson offset. The column
             is excluded from features and (under a log link) logged and added to
             the linear predictor in both ``fit`` and ``predict``.
-        num_layers, num_neurons: Main-effect subnet architecture.
-        num_layers_interaction, num_neurons_interaction: Interaction subnet
-            architecture (default to the main-effect sizes when ``None``).
-        num_vertices, num_keypoints: Lattice hyperparameters for monotone terms.
+        num_layers: Hidden layers in each main-effect subnet.
+        num_neurons: Neurons in the first hidden layer of each main-effect subnet.
+        num_layers_interaction: As ``num_layers``, for interaction subnets
+            (``None`` = same as the main effects).
+        num_neurons_interaction: As ``num_neurons``, for interaction subnets
+            (``None`` = same as the main effects).
+        num_vertices: Lattice vertices per factor in monotone terms.
+        num_keypoints: Calibrator keypoints per factor in monotone terms.
         link: Optional explicit link (``"exp"`` or ``"identity"``) overriding the
             distribution default.
         init_bias: Start the bias at the mean response (on the link scale) rather
