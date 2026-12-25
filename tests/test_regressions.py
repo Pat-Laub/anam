@@ -1,12 +1,14 @@
 import functools
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
 import torch
 
-from actuarialnam import ANAM, SparsityConfig, api, sparsity
+from actuarialnam import ANAM, ANAMModule, SparsityConfig, api, sparsity
 from actuarialnam.optimizer import compute_smoothness_penalties, train_anam
+from actuarialnam.utils import plot_interaction_heatmap
 
 
 def nam(**kwargs):
@@ -391,3 +393,16 @@ class TestRanking:
 )
 def test_elbow_keeps_the_whole_plateau(scores, kept):
     assert sparsity._find_elbow(scores) == kept
+
+
+def test_heatmap_of_a_reversed_pair():
+    bounds = (-1.0, 1.0)
+    config = {"type": "continuous", "bounds": bounds}
+    module = ANAMModule({"a": config, "b": config}, interactions=[("a", "b")]).eval()
+    surfaces = []
+    for pair in [("a", "b"), ("b", "a")]:
+        ax = plt.figure().add_subplot()
+        contourf = ax.contourf
+        ax.contourf = lambda x, y, z, **kw: surfaces.append(z) or contourf(x, y, z, **kw)
+        plot_interaction_heatmap(module, *pair, bounds, bounds, ax=ax)
+    np.testing.assert_allclose(surfaces[1], surfaces[0].T, atol=1e-6)
