@@ -106,7 +106,8 @@ After `choose`, `fit` runs Stage 3 on the chosen terms.
 | A list | Those columns | Those pairs |
 | `[]` | | None |
 
-With two lists nothing is ranked, and `fit` takes seconds. This is the way to
+With `features="auto"` and a list of pairs, the factors in those pairs are always
+kept. With two lists nothing is ranked, and `fit` takes seconds. This is the way to
 refit a chosen model, or to compare models with different terms.
 
 The rankings always look at every column of the data frame, whatever `features`

@@ -859,11 +859,15 @@ class ANAM:
         """Resolve the constructor ``features`` value to a concrete list.
 
         ``"auto"`` defers to the mains chosen by :meth:`choose` (already stored
-        in ``self.features_``); ``"all"`` is the full candidate pool; a list is
+        in ``self.features_``), plus those of any listed interactions; ``"all"`` is the full candidate pool; a list is
         honoured (dropping any exposure/target column).
         """
         if self.features == "auto":
-            return list(self.features_)
+            listed = [] if isinstance(self.interactions, str) else self.interactions
+            paired = {col for pair in listed for col in pair}
+            return self.features_ + [
+                c for c in candidate_cols if c in paired and c not in self.features_
+            ]
         if self.features == "all":
             return list(candidate_cols)
         if isinstance(self.features, str):
