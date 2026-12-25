@@ -148,7 +148,6 @@ class ANAM:
         self.baseline_val_loss_: float | None = None
 
         # Internal selection bookkeeping (not part of the public surface).
-        self._candidate_feature_configs_: dict | None = None
         self._interaction_losses_: dict | None = None
         # Mains that rank_interactions ranked its candidate pairs against, so
         # choose() can check the requested n_main matches (strong heredity).
@@ -223,6 +222,16 @@ class ANAM:
             exclude.add(target_name)
         return [c for c in all_cols if c not in exclude]
 
+    _PREPROCESSING = (
+        "feature_names_",
+        "categorical_features_",
+        "continuous_features_",
+        "scalers_",
+        "encoders_",
+        "cardinalities_",
+        "feature_configs_",
+    )
+
     def _fit_preprocessing(self, X, y, feature_cols: list[str]) -> None:
         """Fit scalers/encoders and ``feature_configs`` for ``feature_cols``.
 
@@ -257,6 +266,7 @@ class ANAM:
             if col in categorical:
                 raise ValueError(f"monotone feature {col!r} is categorical.")
 
+        self.scalers_, self.encoders_, self.cardinalities_ = {}, {}, {}
         feature_configs = {}
         for col in feature_cols:
             if col in categorical:
@@ -362,20 +372,13 @@ class ANAM:
             )
         return [tuple(pair) for pair in self.interactions]
 
-    def _encode(self, X, feature_configs: dict | None = None) -> dict[str, Tensor]:
-        """Transform a raw DataFrame into the module's input dict of tensors.
-
-        Encodes the columns of ``self.feature_configs_`` by default, or those of
-        an explicit ``feature_configs`` (used during screening to encode the full
-        candidate pool, whatever the final feature set is).
-        """
-        if feature_configs is None:
-            feature_configs = self.feature_configs_
-        if not feature_configs:
+    def _encode(self, X) -> dict[str, Tensor]:
+        """Transform a raw DataFrame into the module's input dict of tensors."""
+        if not self.feature_configs_:
             raise RuntimeError("Model is not built yet; call fit() first.")
 
         x: dict[str, Tensor] = {}
-        for col, config in feature_configs.items():
+        for col, config in self.feature_configs_.items():
             if config["type"] == "categorical":
                 encoder = self.encoders_[col]
                 codes = encoder.transform(X[[col]].to_numpy(dtype=object)).ravel()
@@ -457,11 +460,11 @@ class ANAM:
             cfg.interaction_patience = ensemble_patience
         return cfg
 
-    def _stage1_fingerprint(self, candidate_cols, n_rows, cfg, base_seed, has_offset):
+    def _stage1_fingerprint(self, configs, data, cfg, base_seed):
         """Cheap fingerprint of everything stage 1 depends on."""
         return (
-            tuple(candidate_cols),
-            int(n_rows),
+            repr(configs),
+            tuple(None if t is None else hash(t.numpy().tobytes()) for t in data),
             cfg.num_ensemble,
             cfg.ensemble_epochs,
             cfg.ensemble_patience,
@@ -473,7 +476,6 @@ class ANAM:
             int(base_seed),
             self.distribution,
             self.link_,
-            bool(has_offset),
         )
 
     def _screen_main_effects(
@@ -518,18 +520,15 @@ class ANAM:
         else:
             X_train, y_train = X, y
 
-        # Fit preprocessing on the candidate pool (once, unless columns change).
+        # Encode train/val over the whole candidate pool, then put back the
+        # preprocessing of the fitted model, if there is one.
+        fitted = {name: getattr(self, name) for name in self._PREPROCESSING}
         candidate_cols = self._candidate_columns(X_train, y_train)
-        if (
-            self._candidate_feature_configs_ is None
-            or set(self._candidate_feature_configs_) != set(candidate_cols)
-        ):
-            self._fit_preprocessing(X_train, y_train, candidate_cols)
-            self._candidate_feature_configs_ = dict(self.feature_configs_)
-
-        # Encode train/val once over the whole candidate pool.
-        train_x = self._encode(X_train, self._candidate_feature_configs_)
-        val_x = self._encode(X_val, self._candidate_feature_configs_)
+        self._fit_preprocessing(X_train, y_train, candidate_cols)
+        configs = self.feature_configs_
+        train_x = self._encode(X_train)
+        val_x = self._encode(X_val)
+        vars(self).update(fitted)
         train_y = self._as_target_tensor(y_train)
         val_y = self._as_target_tensor(y_val)
         train_offset = self._resolve_offset(X_train, offset)
@@ -538,15 +537,16 @@ class ANAM:
         cfg = self._screening_config(
             ensemble_size, ensemble_epochs, ensemble_patience, verbose
         )
-        has_offset = train_offset is not None
 
         # ---- Stage 1: main-effect ensemble ranking (cached) ----
-        fp1 = self._stage1_fingerprint(
-            candidate_cols, len(train_y), cfg, base_seed, has_offset
-        )
+        data = [
+            *train_x.values(), train_y, train_offset,
+            *val_x.values(), val_y, val_offset,
+        ]
+        fp1 = self._stage1_fingerprint(configs, data, cfg, base_seed)
         if self._stage1_cache is None or self._stage1_cache["key"] != fp1:
             ensemble = sparsity.train_ensemble_main_effects(
-                self._candidate_feature_configs_,
+                configs,
                 train_x,
                 train_y,
                 val_x,
@@ -565,7 +565,7 @@ class ANAM:
         self.main_importance_ = pd.Series(importance).sort_values(ascending=False)
 
         return {
-            "candidate_cols": candidate_cols,
+            "configs": configs,
             "X_train": X_train,
             "y_train": y_train,
             "X_val": X_val,
@@ -724,7 +724,7 @@ class ANAM:
         )
         if self._stage2_cache is None or self._stage2_cache["key"] != fp2:
             selected_configs = {
-                k: self._candidate_feature_configs_[k] for k in selected_mains
+                k: screen["configs"][k] for k in selected_mains
             }
             sel_train_x = {k: train_x[k] for k in selected_mains}
             sel_val_x = {k: val_x[k] for k in selected_mains}
@@ -1045,7 +1045,6 @@ class ANAM:
 
         # Each fit starts afresh; only a manual choose() survives a refit.
         if self.module_ is not None:
-            self._candidate_feature_configs_ = None
             self._stage1_cache = None
             self._stage2_cache = None
 

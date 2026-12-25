@@ -94,14 +94,6 @@ rely on it.
 
 After `choose`, `fit` runs Stage 3 on the chosen terms.
 
-!!! warning "Rank with a new model"
-
-    Start with a new `ANAM` to rank other data: saved rankings are reused when
-    the columns, the number of rows and the settings match, without checking
-    the values. Do the same if the model was loaded from a file, or fitted
-    without selection. Ranking replaces the preprocessing of such a model, which
-    changes its predictions.
-
 ## Skipping stages
 
 `features` and `interactions` in the constructor control what is selected:
