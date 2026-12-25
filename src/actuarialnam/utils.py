@@ -15,6 +15,8 @@ from sklearn.model_selection import train_test_split
 from torch import Tensor
 from typing import Union
 
+from actuarialnam.subnet import subnet_key
+
 
 def remove_outliers_iqr(
     df: "pd.DataFrame",
@@ -215,6 +217,8 @@ def plot_interaction_heatmap(
 
     with torch.no_grad():
         values = model.get_shape_function(feature1, grid1, feature2, grid2)
+    if subnet_key(feature1, feature2) not in model.interaction_subnets:
+        values = values.T
 
     # Create heatmap
     im = ax.contourf(

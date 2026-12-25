@@ -399,6 +399,7 @@ class ANAMModule(nn.Module):
 
         Returns:
             Shape function values [N] for main effects or [N, M] for interactions
+            ([M, N] if the model has the pair in the other order)
         """
         if other_feature is None:
             # Main effect
