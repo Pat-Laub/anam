@@ -7,6 +7,7 @@ import pytest
 import torch
 
 from actuarialnam import ANAM, ANAMModule, SparsityConfig, api, sparsity
+from actuarialnam.lattice import Lattice, Lattice1D
 from actuarialnam.optimizer import compute_smoothness_penalties, train_anam
 from actuarialnam.utils import plot_interaction_heatmap
 
@@ -406,3 +407,12 @@ def test_heatmap_of_a_reversed_pair():
         ax.contourf = lambda x, y, z, **kw: surfaces.append(z) or contourf(x, y, z, **kw)
         plot_interaction_heatmap(module, *pair, bounds, bounds, ax=ax)
     np.testing.assert_allclose(surfaces[1], surfaces[0].T, atol=1e-6)
+
+
+def test_lattice_at_its_upper_end():
+    line = Lattice1D(40, "increasing")
+    line.lattice_params.data = torch.arange(40.0)
+    assert line(torch.tensor([39.0])).item() == 39
+    surface = Lattice(40, 40, "increasing", "increasing")
+    surface.lattice_params.data = (torch.arange(40.0)[:, None] + torch.arange(40.0)).ravel()
+    assert surface([torch.tensor([39.0]), torch.tensor([39.0])]).item() == 78
