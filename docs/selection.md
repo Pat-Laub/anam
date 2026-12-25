@@ -134,10 +134,3 @@ both stages:
 model.rank_main_effects(train, train["nclaims"], X_val=val, y_val=val["nclaims"],
                         ensemble_size=3, ensemble_epochs=50, random_state=1)
 ```
-
-!!! warning "Gaussian responses"
-
-    The models in Stages 1 and 2 always use a log link, whatever the
-    distribution. For `distribution="gaussian"`, or any model with an identity
-    link, this makes the rankings unreliable. Give `features` and
-    `interactions` as lists instead.

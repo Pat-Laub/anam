@@ -150,6 +150,7 @@ def train_ensemble_main_effects(
     train_offset: Tensor = None,
     val_offset: Tensor = None,
     base_seed: int = 0,
+    link: str = "exp",
 ) -> list[dict[str, float]]:
     """
     Stage 1: Train an ensemble of NAMs with main effects only.
@@ -169,6 +170,7 @@ def train_ensemble_main_effects(
         base_seed: Starting seed for the ensemble; model ``i`` uses
             ``base_seed + i``. The default of ``0`` preserves the historical
             fixed seeds ``range(num_ensemble)`` so existing runs are unchanged.
+        link: Output link function ('exp' or 'identity').
 
     Returns:
         List of importance dicts, one per ensemble model.
@@ -197,7 +199,7 @@ def train_ensemble_main_effects(
             num_layers=config.ensemble_num_layers,
             num_neurons=config.ensemble_num_neurons,
             activation="leaky_relu",
-            link="exp",
+            link=link,
         )
         if config.init_bias:
             model.init_bias(train_y, train_offset)
@@ -303,6 +305,7 @@ def train_main_effects_model(
     seed: int = 42,
     train_offset: Tensor = None,
     val_offset: Tensor = None,
+    link: str = "exp",
 ) -> tuple[ANAM, float]:
     """
     Train a main effects only model (baseline for Stage 2).
@@ -317,6 +320,7 @@ def train_main_effects_model(
         config: SparsityConfig.
         device: Torch device.
         seed: Random seed.
+        link: Output link function ('exp' or 'identity').
 
     Returns:
         Tuple of (trained model, validation loss).
@@ -333,7 +337,7 @@ def train_main_effects_model(
         num_layers=config.ensemble_num_layers,
         num_neurons=config.ensemble_num_neurons,
         activation="leaky_relu",
-        link="exp",
+        link=link,
     )
     if config.init_bias:
         model.init_bias(train_y, train_offset)
@@ -425,7 +429,7 @@ def evaluate_candidate_interactions(
             num_layers_interaction=config.interaction_num_layers,
             num_neurons_interaction=config.interaction_num_neurons,
             activation="leaky_relu",
-            link="exp",
+            link=baseline_model.link,
         )
 
         # Copy main effect weights from baseline model
@@ -534,6 +538,7 @@ def run_variable_selection(
     interaction_threshold: float = 0.0,
     train_offset: Tensor = None,
     val_offset: Tensor = None,
+    link: str = "exp",
 ) -> SelectionResult:
     """
     Run the complete variable selection process (Stages 1 and 2).
@@ -555,6 +560,7 @@ def run_variable_selection(
         k_interaction: Number of interactions to select (Stage 2).
         main_threshold: Importance threshold for main effects.
         interaction_threshold: Minimum improvement for interactions.
+        link: Output link function ('exp' or 'identity').
 
     Returns:
         SelectionResult with selected features and diagnostics.
@@ -574,7 +580,7 @@ def run_variable_selection(
     ensemble_variances = train_ensemble_main_effects(
         feature_configs, train_x, train_y, val_x, val_y,
         loss_fn=loss_fn, config=config, device=device,
-        train_offset=train_offset, val_offset=val_offset,
+        train_offset=train_offset, val_offset=val_offset, link=link,
     )
 
     result.main_importance = compute_ensemble_importance(ensemble_variances)
@@ -618,7 +624,7 @@ def run_variable_selection(
         selected_configs, selected_train_x, train_y,
         selected_val_x, val_y,
         loss_fn=loss_fn, config=config, device=device,
-        train_offset=train_offset, val_offset=val_offset,
+        train_offset=train_offset, val_offset=val_offset, link=link,
     )
     result.baseline_val_loss = baseline_val_loss
 

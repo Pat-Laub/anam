@@ -545,6 +545,7 @@ class ANAM:
                 train_offset=train_offset,
                 val_offset=val_offset,
                 base_seed=base_seed,
+                link=self.link_,
             )
             importance = sparsity.compute_ensemble_importance(ensemble)
             self._stage1_cache = {"key": fp1, "importance": importance}
@@ -720,6 +721,7 @@ class ANAM:
                 seed=base_seed,
                 train_offset=train_offset,
                 val_offset=val_offset,
+                link=self.link_,
             )
             candidates = [
                 (a, b) for a, b in combinations(selected_mains, 2)
