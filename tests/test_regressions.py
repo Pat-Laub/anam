@@ -1,10 +1,12 @@
+import functools
+
 import numpy as np
 import pandas as pd
 import pytest
 import torch
 
-from actuarialnam import ANAM, SparsityConfig, sparsity
-from actuarialnam.optimizer import compute_smoothness_penalties
+from actuarialnam import ANAM, SparsityConfig, api, sparsity
+from actuarialnam.optimizer import compute_smoothness_penalties, train_anam
 
 
 def nam(**kwargs):
@@ -289,3 +291,14 @@ def test_effects_have_mean_zero(df, batch_size):
     )
     means = model.predict_components(X)[["x", "z", "c", "x_z"]].mean()
     np.testing.assert_allclose(means, 0, atol=1e-5)
+
+
+@pytest.mark.skipif(not torch.accelerator.is_available(), reason="needs a GPU")
+def test_training_on_a_gpu_leaves_the_model_on_the_cpu(df, monkeypatch):
+    train = functools.partial(train_anam, device=torch.accelerator.current_accelerator())
+    monkeypatch.setattr(api, "train_anam", train)
+    model = nam(interactions=[("x", "z")]).fit(
+        df[["x", "z"]], df["y"], epochs=2, random_state=0, verbose=False
+    )
+    assert np.isfinite(model.predict(df)).all()
+    assert np.isfinite(model.effect("x", "z")[2]).all()
