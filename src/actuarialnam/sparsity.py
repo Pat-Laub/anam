@@ -225,7 +225,7 @@ def train_ensemble_main_effects(
         ensemble_variances.append(importance)
 
         if config.verbose:
-            print(f"  Model {seed + 1}/{config.num_ensemble} trained")
+            print(f"  Model {i + 1}/{config.num_ensemble} trained")
 
     if config.verbose:
         print("-" * 60)
