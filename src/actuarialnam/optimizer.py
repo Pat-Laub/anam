@@ -9,6 +9,7 @@ Includes training loops with support for:
 
 import math
 
+import pandas as pd
 import torch
 from torch import Tensor
 from torch.utils.data import DataLoader, TensorDataset
@@ -345,7 +346,7 @@ def train_anam(
 
 
 def prepare_data(
-    df,
+    df: pd.DataFrame,
     feature_names: list[str],
     target: str,
     categorical_features: list[str] = None,

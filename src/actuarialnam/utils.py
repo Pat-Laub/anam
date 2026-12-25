@@ -15,6 +15,7 @@ from sklearn.model_selection import train_test_split
 from torch import Tensor
 from typing import Union
 
+from actuarialnam.model import ANAMModule
 from actuarialnam.subnet import subnet_key
 
 
@@ -144,7 +145,7 @@ def train_val_test_split(
 
 
 def plot_shape_function(
-    model,
+    model: ANAMModule,
     feature: str,
     feature_bounds: tuple[float, float],
     ax: "plt.Axes" = None,
@@ -184,7 +185,7 @@ def plot_shape_function(
 
 
 def plot_interaction_heatmap(
-    model,
+    model: ANAMModule,
     feature1: str,
     feature2: str,
     bounds1: tuple[float, float],

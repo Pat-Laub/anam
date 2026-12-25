@@ -91,8 +91,8 @@ class ANAM:
     def __init__(
         self,
         distribution: str = "poisson",
-        features="auto",
-        interactions="auto",
+        features: str | list[str] = "auto",
+        interactions: str | list[tuple[str, str]] = "auto",
         categorical: list[str] | None = None,
         monotone: dict[str, str] | None = None,
         smoothness: float = 0.0,

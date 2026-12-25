@@ -656,7 +656,7 @@ def run_variable_selection(
 
 def plot_main_effect_importance(
     importance: dict[str, float],
-    ax=None,
+    ax: plt.Axes = None,
     title: str = "Main Effect Importance (Ensemble Variance)",
     top_k: int = None,
     cutoff: int = None,
@@ -700,7 +700,7 @@ def plot_main_effect_importance(
 def plot_interaction_selection(
     interaction_losses: dict[tuple[str, str], float],
     baseline_val_loss: float,
-    ax=None,
+    ax: plt.Axes = None,
     title: str = "Interaction Selection",
     top_k: int = 15,
     cutoff: int = None,

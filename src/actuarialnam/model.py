@@ -279,7 +279,7 @@ class ANAMModule(nn.Module):
         x: dict[str, Tensor],
         offset: Tensor = None,
         return_components: bool = False,
-    ):
+    ) -> Tensor | tuple[Tensor, dict[str, Tensor], dict[tuple[str, str], Tensor]]:
         """
         Forward pass through the model.
 
@@ -293,13 +293,9 @@ class ANAMModule(nn.Module):
                                contributions as dictionaries.
 
         Returns:
-            If return_components is False (default):
-                Predictions [batch_size, 1]
-            If True:
-                (predictions, main_outputs, interaction_outputs)
-
-                main_outputs: dict[str, Tensor] with shape [batch_size, 1]
-                interaction_outputs: dict[(str, str), Tensor] with shape [batch_size, 1]
+            Predictions [batch_size, 1], or if ``return_components`` is True the tuple
+            (predictions, main_outputs, interaction_outputs), where the last two map
+            each feature, or pair of features, to a tensor [batch_size, 1]
         """
         main_outputs: dict[str, Tensor] = {}
         interaction_outputs: dict[tuple[str, str], Tensor] = {}
