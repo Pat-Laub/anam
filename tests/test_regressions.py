@@ -499,3 +499,14 @@ def test_choosing_again_leaves_the_fitted_model_usable(df, tmp_path):
     model.save(tmp_path / "model.pt")
     np.testing.assert_array_equal(ANAM.load(tmp_path / "model.pt").predict(X), model.predict(X))
     assert any("Interaction" in ax.get_title() for ax in model.plot_effects().axes)
+
+
+def test_interaction_with_unordered_levels():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"x": rng.normal(size=3000), "c": rng.choice(list("abcdefghijklmnopqrst"), 3000)})
+    slopes = dict(zip("abcdefghijklmnopqrst", rng.permutation([-1.0, 1.0] * 10)))
+    y = X["x"] * X["c"].map(slopes)
+    model = nam(distribution="gaussian", interactions=[("x", "c")]).fit(
+        X, y, X_val=X, y_val=y, epochs=30, batch_size=256, random_state=0, verbose=False
+    )
+    assert np.mean((model.predict(X) - y) ** 2) < 0.1 * y.var()
