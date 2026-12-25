@@ -277,3 +277,15 @@ def test_decreasing_mirrors_increasing():
         for sign, direction in [(1, "increasing"), (-1, "decreasing")]
     )
     np.testing.assert_allclose(down[::-1], up, atol=0.05)
+
+
+@pytest.mark.parametrize("batch_size", [5000, 399])
+def test_effects_have_mean_zero(df, batch_size):
+    X = df[["x", "z", "c", "expo"]]
+    model = nam(exposure="expo", interactions=[("x", "z")], monotone={"z": "increasing"})
+    model.fit(
+        X, df["y"], epochs=10, batch_size=batch_size, validation_split=0,
+        random_state=0, verbose=False,
+    )
+    means = model.predict_components(X)[["x", "z", "c", "x_z"]].mean()
+    np.testing.assert_allclose(means, 0, atol=1e-5)
