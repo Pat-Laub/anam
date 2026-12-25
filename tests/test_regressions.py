@@ -311,3 +311,39 @@ def test_pair_of_categoricals(df):
     )
     assert np.isfinite(model.predict(X)).all()
     assert model.effect("c", "d")[2].shape == (3, 2)
+
+
+class TestColumnNames:
+    @pytest.mark.parametrize("name", ["veh.age", "type", 0])
+    @pytest.mark.parametrize("monotone", [False, True])
+    def test_any_name_works(self, df, name, monotone, tmp_path):
+        X = df[["x", "z"]].set_axis([name, "z"], axis=1)
+        model = nam(
+            interactions=[(name, "z")],
+            monotone={name: "increasing"} if monotone else None,
+            smoothness=1e-3,
+        ).fit(X, df["y"], epochs=2, random_state=0, verbose=False)
+        model.plot_importance()
+        model.save(tmp_path / "model.pt")
+        loaded = ANAM.load(tmp_path / "model.pt")
+        np.testing.assert_array_equal(loaded.predict(X), model.predict(X))
+
+    def test_screening_any_name(self, df):
+        X = df[["x", "z"]].set_axis(["veh.age", 0], axis=1)
+        model = ANAM().rank_interactions(
+            X, df["y"], ensemble_size=1, ensemble_epochs=2, random_state=0, verbose=False
+        )
+        assert len(model._interaction_losses_) == 1
+
+    @pytest.mark.parametrize(
+        "names, pairs",
+        [
+            (["veh", "age", "veh_age"], [("veh", "age")]),
+            (["a", "b_c", "a_b", "c"], [("a", "b_c"), ("a_b", "c")]),
+        ],
+    )
+    def test_ambiguous_names_raise(self, names, pairs):
+        rng = np.random.default_rng(0)
+        X = pd.DataFrame(rng.normal(size=(50, len(names))), columns=names)
+        with pytest.raises(ValueError, match="same name"):
+            nam(interactions=pairs).fit(X, pd.Series(np.ones(50)), epochs=1, verbose=False)
