@@ -196,3 +196,14 @@ def test_categorical_effects_start_at_zero(df):
     )
     _, values = model.effect("c")
     assert np.abs(values).max() < 0.05
+
+
+def test_monotone_effect_never_reverses():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"x": rng.normal(size=2000)})
+    y = pd.Series(rng.poisson(np.exp(-X["x"])))
+    model = nam(monotone={"x": "increasing"}).fit(
+        X, y, epochs=20, batch_size=200, lr=0.5, random_state=0, verbose=False
+    )
+    _, effect = model.effect("x")
+    assert np.diff(effect).min() >= -1e-6
