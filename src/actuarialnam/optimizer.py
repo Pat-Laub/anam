@@ -97,6 +97,8 @@ def compute_smoothness_penalties(
             continue
 
         min_val, max_val = feature_bounds[name]
+        if min_val == max_val:
+            continue
         grid = torch.linspace(min_val, max_val, grid_size, device=device)
         h = (max_val - min_val) / (grid_size - 1)
 
