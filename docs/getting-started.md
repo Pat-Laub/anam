@@ -35,6 +35,9 @@ train, val = df[:45_000], df[45_000:]
 test = motor_portfolio(20_000, seed=2)
 ```
 
+The outputs below are from PyTorch 2.16. Other versions give slightly different
+numbers, even with the same seed.
+
 ## Fit
 
 The constructor says what the model is, and `fit` says how to train it:
