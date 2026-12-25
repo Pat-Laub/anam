@@ -347,3 +347,12 @@ class TestColumnNames:
         X = pd.DataFrame(rng.normal(size=(50, len(names))), columns=names)
         with pytest.raises(ValueError, match="same name"):
             nam(interactions=pairs).fit(X, pd.Series(np.ones(50)), epochs=1, verbose=False)
+
+
+@pytest.mark.parametrize("monotone", [None, {"k": "increasing"}])
+def test_smoothing_a_constant_column(df, monotone):
+    X = df[["x"]].assign(k=5.0)
+    model = nam(smoothness=1e-3, monotone=monotone).fit(
+        X, df["y"], epochs=2, random_state=0, verbose=False
+    )
+    assert np.isfinite(model.predict(X)).all()
