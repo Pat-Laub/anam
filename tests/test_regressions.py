@@ -447,6 +447,7 @@ def test_auto_interactions_pair_the_listed_features():
     rng = np.random.default_rng(0)
     X = pd.DataFrame(rng.normal(size=(400, 5)), columns=list("abcde"))
     y = pd.Series(rng.poisson(np.exp(X["c"] + X["d"])).astype(float))
+    X["unused"] = np.nan
     model = ANAM(features=["a", "b"]).rank_interactions(
         X, y, ensemble_size=1, ensemble_epochs=20, random_state=0, verbose=False
     )
