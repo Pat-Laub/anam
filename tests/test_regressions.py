@@ -424,3 +424,15 @@ def test_projection_is_exactly_monotone():
     steps = projected.view(6, 6)
     assert (steps.diff(dim=0) >= 0).all()
     assert (steps.diff(dim=1) <= 0).all()
+
+
+def test_auto_features_include_those_of_a_listed_pair(df, monkeypatch):
+    monkeypatch.setattr(
+        sparsity,
+        "train_ensemble_main_effects",
+        lambda *args, **kwargs: [{"x": 1.0, "z": 0.01, "c": 0.0}],
+    )
+    model = ANAM(interactions=[("x", "z")]).fit(
+        df[["x", "z", "c"]], df["y"], epochs=1, random_state=0, verbose=False
+    )
+    assert model.features_ == ["x", "z"]
