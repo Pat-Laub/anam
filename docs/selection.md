@@ -110,8 +110,9 @@ With `features="auto"` and a list of pairs, the factors in those pairs are alway
 kept. With two lists nothing is ranked, and `fit` takes seconds. This is the way to
 refit a chosen model, or to compare models with different terms.
 
-The rankings always look at every column of the data frame, whatever `features`
-says. To keep a column out of the ranking, drop it from the data frame.
+With `features="all"` or a list, `"auto"` interactions are selected from every pair
+of those columns, which can be many. Stage 1 still ranks every column of the data
+frame. To keep a column out of the ranking, drop it from the data frame.
 
 ## Cost
 

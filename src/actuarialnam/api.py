@@ -630,9 +630,11 @@ class ANAM:
         )
         return self
 
-    def _resolve_k_main(self, n_main) -> int:
-        """Resolve ``n_main`` (``"auto"`` elbow or an int) against the ranking.
+    def _resolve_mains(self, n_main) -> list[str]:
+        """Resolve ``n_main`` (``"auto"`` or an int) against the ranking.
 
+        ``"auto"`` is the elbow rule under ``features="auto"``, and otherwise every
+        feature that the constructor asked for.
         Requires :meth:`rank_main_effects` to have populated ``main_importance_``.
         """
         if self.main_importance_ is None:
@@ -640,11 +642,14 @@ class ANAM:
                 "Main effects have not been ranked yet; call rank_main_effects() "
                 "(or fit() under 'auto' selection) first."
             )
+        ranked = list(self.main_importance_.index)
         if isinstance(n_main, str):
             if n_main != "auto":
                 raise ValueError(f"Unknown n_main={n_main!r}; use 'auto' or an int.")
-            return sparsity._find_elbow(self.main_importance_.values)
-        return max(1, min(int(n_main), len(self.main_importance_)))
+            if self.features != "auto":
+                return self._resolve_final_features(ranked)
+            return ranked[: sparsity._find_elbow(self.main_importance_.values)]
+        return ranked[: max(1, int(n_main))]
 
     def rank_interactions(
         self,
@@ -667,8 +672,9 @@ class ANAM:
 
         Under strong heredity a pairwise term ``(a, b)`` is a candidate only when
         both ``a`` and ``b`` are kept main effects, so this step needs to know how
-        many mains you are keeping: ``n_main`` (``"auto"`` elbow, or an int) picks
-        the top mains from the Stage-1 ranking, and every within-heredity pair of
+        many mains you are keeping: ``n_main`` (an int, or ``"auto"`` for the elbow,
+        or for every feature unless ``features="auto"``) picks the top mains from
+        the Stage-1 ranking, and every within-heredity pair of
         those is scored by how much it improves the validation loss over a
         mains-only baseline. Populates ``interaction_scores_`` (a descending
         Series of Δ validation loss over the pairs that beat the baseline),
@@ -707,8 +713,7 @@ class ANAM:
         fp1 = screen["fp1"]
 
         # The mains whose within-heredity pairs we screen over.
-        k_main = self._resolve_k_main(n_main)
-        selected_mains = list(self.main_importance_.index[:k_main])
+        selected_mains = self._resolve_mains(n_main)
         self._interaction_basis_ = selected_mains
 
         # ---- Stage 2: interaction screen on the selected mains (cached) ----
@@ -802,8 +807,8 @@ class ANAM:
         heredity would otherwise be violated) — re-run ``rank_interactions`` with
         the matching ``n_main``. Returns ``self``.
         """
-        k_main = self._resolve_k_main(n_main)
-        selected_mains = list(self.main_importance_.index[:k_main])
+        selected_mains = self._resolve_mains(n_main)
+        k_main = len(selected_mains)
         self.features_ = selected_mains
 
         if isinstance(n_interactions, str):
