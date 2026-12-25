@@ -338,18 +338,14 @@ class Lattice(nn.Module):
         lattice = self.lattice_params.view(M1, M2)
 
         # Clamp inputs to valid range
-        x1 = torch.clamp(x1, 0, M1 - 1 - 1e-6)
-        x2 = torch.clamp(x2, 0, M2 - 1 - 1e-6)
+        x1 = torch.clamp(x1, 0, M1 - 1)
+        x2 = torch.clamp(x2, 0, M2 - 1)
 
         # Get integer indices and fractional parts
-        a = x1.long()
-        b = x2.long()
+        a = torch.clamp(x1.long(), max=M1 - 2)
+        b = torch.clamp(x2.long(), max=M2 - 2)
         t1 = x1 - a.float()  # gamma_1 in paper
         t2 = x2 - b.float()  # gamma_2 in paper
-
-        # Clamp indices to valid range
-        a = torch.clamp(a, 0, M1 - 2)
-        b = torch.clamp(b, 0, M2 - 2)
 
         # Get corner values
         v00 = lattice[a, b]
@@ -421,13 +417,11 @@ class Lattice1D(nn.Module):
         M = self.num_vertices
 
         # Clamp to valid range
-        x = torch.clamp(x, 0, M - 1 - 1e-6)
+        x = torch.clamp(x, 0, M - 1)
 
         # Get indices and interpolation weight
-        a = x.long()
+        a = torch.clamp(x.long(), max=M - 2)
         t = x - a.float()
-
-        a = torch.clamp(a, 0, M - 2)
 
         # Linear interpolation
         output = (1 - t) * self.lattice_params[a] + t * self.lattice_params[a + 1]
