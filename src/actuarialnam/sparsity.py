@@ -21,7 +21,7 @@ from torch import Tensor
 
 from actuarialnam.losses import gamma_nll
 from actuarialnam.model import ANAM, interaction_supported
-from actuarialnam.optimizer import TrainingConfig, train_anam
+from actuarialnam.optimizer import TrainingConfig, evaluate, train_anam
 from actuarialnam.subnet import subnet_key
 
 
@@ -357,11 +357,7 @@ def train_main_effects_model(
                train_offset=train_offset, val_offset=val_offset,
                config=train_config, loss_fn=loss_fn, device=device)
 
-    # Compute validation loss
-    model.eval()
-    with torch.no_grad():
-        val_pred = model(val_x, offset=val_offset)
-        val_loss = loss_fn(val_y, val_pred).item()
+    val_loss = evaluate(model, val_x, val_y, loss_fn, val_offset)
 
     return model, val_loss
 
@@ -465,11 +461,7 @@ def evaluate_candidate_interactions(
                    train_offset=train_offset, val_offset=val_offset,
                    config=train_config, loss_fn=loss_fn, device=device)
 
-        # Evaluate
-        model.eval()
-        with torch.no_grad():
-            val_pred = model(val_x, offset=val_offset)
-            val_loss = loss_fn(val_y, val_pred).item()
+        val_loss = evaluate(model, val_x, val_y, loss_fn, val_offset)
 
         interaction_losses[(var1, var2)] = val_loss
 

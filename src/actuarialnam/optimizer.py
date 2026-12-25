@@ -160,7 +160,7 @@ def train_step(
         int_outputs = None
 
     # Primary loss
-    loss = loss_fn(batch_y, pred)
+    loss = loss_fn(batch_y.reshape(-1, 1), pred)
 
     # Smoothness penalty
     if config.smooth_features and config.lambda_smooth > 0:
@@ -212,7 +212,7 @@ def evaluate(
     model.eval()
     with torch.no_grad():
         pred = model(data_x, offset=offset)
-        loss = loss_fn(data_y, pred)
+        loss = loss_fn(data_y.reshape(-1, 1), pred)
     return loss.item()
 
 
