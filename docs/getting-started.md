@@ -117,7 +117,7 @@ model.interaction_scores_.round(5)
 
 ```text
 (ageph, power)    0.00199
-(power, fuel)     0.00008
+(power, fuel)     0.00007
 (bm, power)       0.00003
 (bm, ageph)       0.00002
 ```
