@@ -542,3 +542,5 @@ class MonotonicSubnet(nn.Module):
         for calibrator in self.calibrators.values():
             calibrator.project_monotonicity()
         self.lattice.project_monotonicity()
+        with torch.no_grad():
+            self.output_scale.clamp_(min=0)

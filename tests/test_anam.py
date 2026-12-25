@@ -152,9 +152,8 @@ class TestRunningMeanCenter:
 class TestMonotonicityConstraint:
     """The imposed monotonicity must hold even when the data contradicts it.
 
-    A monotonic subnet has a free ``output_scale`` multiplier; a negative scale
-    could in principle invert the sign and defeat the imposed direction. These
-    tests pin down that the constraint is never violated in practice, while the
+    A negative ``output_scale`` would invert the imposed direction, so it is
+    projected too. These tests pin down that the constraint holds, while the
     subnet remains capable of fitting a compatible (increasing) target.
     """
 

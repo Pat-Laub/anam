@@ -78,6 +78,9 @@ $$
 This is isotonic regression. The pool-adjacent-violators algorithm solves it
 exactly, by averaging each run of values that is out of order.
 
+The scale $\alpha_j$ is kept at zero or above, because a negative one would
+reverse the effect.
+
 <figure markdown="span">
   ![Lattice values after a gradient step, and after projection onto increasing sequences](figures/projection-light.svg#only-light)
   ![Lattice values after a gradient step, and after projection onto increasing sequences](figures/projection-dark.svg#only-dark)
@@ -128,16 +131,3 @@ repeats, up to 100 times or until nothing moves by more than $10^{-6}$.
 
 If the data clearly go the other way, the constrained effect goes flat. That is
 worth checking for: a flat effect can mean that the direction is wrong.
-
-!!! warning "Keep the learning rate moderate"
-
-    The projection covers the lattice and the calibrator, but not the scale
-    $\alpha_j$, which can take any sign. If it turns negative the effect is
-    reversed. In our tests on data that fought the constraint, this never
-    happened with `lr=0.01` (the default) or `lr=0.05`, but it did in 5 of 6
-    fits with `lr=0.2`. To check a fitted effect:
-
-    ```python
-    grid, values = model.effect("bm")
-    np.diff(values).min() >= -1e-6
-    ```
