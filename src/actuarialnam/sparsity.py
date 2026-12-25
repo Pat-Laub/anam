@@ -22,6 +22,7 @@ from torch import Tensor
 from actuarialnam.losses import gamma_nll
 from actuarialnam.model import ANAM, interaction_supported
 from actuarialnam.optimizer import TrainingConfig, train_anam
+from actuarialnam.subnet import subnet_key
 
 
 def _find_elbow(scores) -> int:
@@ -444,9 +445,9 @@ def evaluate_candidate_interactions(
         # This matches the paper: "only the parameters of the subnetwork or
         # lattice model corresponding to the pairwise term and its associated
         # main effects are trained"
-        for name, subnet in model.main_subnets.items():
+        for name in model.feature_names:
             if name not in (var1, var2):
-                for param in subnet.parameters():
+                for param in model.main_subnets[subnet_key(name)].parameters():
                     param.requires_grad = False
 
         # Train (only interaction subnet and var1, var2 main effects will update)
@@ -687,7 +688,7 @@ def plot_main_effect_importance(
     if top_k:
         sorted_items = sorted_items[:top_k]
 
-    names = [x[0] for x in sorted_items]
+    names = [str(x[0]) for x in sorted_items]
     values = [x[1] for x in sorted_items]
 
     ax.bar(names, values)

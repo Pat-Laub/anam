@@ -10,6 +10,15 @@ import torch.nn as nn
 from torch import Tensor
 
 
+_RESERVED = set(dir(nn.ModuleDict()))
+
+
+def subnet_key(*names) -> str:
+    """Key of a term's subnet: ``nn.ModuleDict`` rejects dots and its own attributes."""
+    key = "_".join(map(str, names)).replace(".", "%2E")
+    return f"%{key}" if key in _RESERVED else key
+
+
 class RunningMeanCenter(nn.Module):
     """
     Centers outputs by subtracting the running mean (without variance scaling).

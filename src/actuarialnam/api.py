@@ -30,6 +30,7 @@ from actuarialnam.losses import resolve_distribution
 from actuarialnam.model import ANAMModule, interaction_supported
 from actuarialnam.optimizer import TrainingConfig, train_anam
 from actuarialnam.sparsity import SparsityConfig
+from actuarialnam.subnet import subnet_key
 
 
 def _hold_out(X, y, offset, validation_split, random_state):
@@ -1290,7 +1291,7 @@ class ANAM:
         values = values.cpu().numpy()
         # get_shape_function swaps to the stored key order internally; if the
         # subnet is keyed "other_name" the result comes back transposed.
-        if f"{name}_{other}" not in self.module_.interaction_subnets:
+        if subnet_key(name, other) not in self.module_.interaction_subnets:
             values = values.T
         return axis_a, axis_b, values
 
@@ -1443,7 +1444,7 @@ class ANAM:
         imp = self.importance()
         if ax is None:
             _, ax = plt.subplots(figsize=(8, 5))
-        ax.barh(list(imp.index[::-1]), list(imp.values[::-1]))
+        ax.barh([str(term) for term in imp.index[::-1]], list(imp.values[::-1]))
         ax.set_xlabel("Variance")
         ax.set_title("Variable importance")
         return ax

@@ -10,7 +10,7 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from actuarialnam.subnet import RunningMeanCenter
+from actuarialnam.subnet import RunningMeanCenter, subnet_key
 
 
 def dykstra_projection(
@@ -477,7 +477,7 @@ class MonotonicSubnet(nn.Module):
         for name in self.feature_names:
             min_val, max_val = input_bounds[name]
             mono = monotonicity.get(name, "none")
-            self.calibrators[name] = PWLCalibration(
+            self.calibrators[subnet_key(name)] = PWLCalibration(
                 min_val, max_val, num_keypoints, mono,
                 output_min=0.0, output_max=float(num_vertices - 1)
             )
@@ -523,7 +523,7 @@ class MonotonicSubnet(nn.Module):
             x = inputs[name]
             if x.dim() == 2:
                 x = x.squeeze(-1)
-            calibrated.append(self.calibrators[name](x))
+            calibrated.append(self.calibrators[subnet_key(name)](x))
 
         # Apply lattice
         if self.is_2d:

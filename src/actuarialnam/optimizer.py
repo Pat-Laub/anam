@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from actuarialnam.model import ANAM
 from actuarialnam.losses import gamma_nll, smoothness_penalty, marginal_clarity_penalty
+from actuarialnam.subnet import subnet_key
 
 
 @dataclass
@@ -100,7 +101,7 @@ def compute_smoothness_penalties(
         h = (max_val - min_val) / (grid_size - 1)
 
         # The grid is not data, so it must not update the running mean.
-        center = model.main_subnets[name].output_center
+        center = model.main_subnets[subnet_key(name)].output_center
         was_training = center.training
         center.eval()
         shape_values = model.get_shape_function(name, grid)

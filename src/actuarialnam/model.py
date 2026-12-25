@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from actuarialnam.subnet import EmbeddingSubnet, RunningMeanCenter, Subnet
+from actuarialnam.subnet import EmbeddingSubnet, RunningMeanCenter, Subnet, subnet_key
 from actuarialnam.lattice import MonotonicSubnet
 
 
@@ -76,6 +76,10 @@ class ANAMModule(nn.Module):
         self.feature_configs = feature_configs
         self.feature_names = list(feature_configs.keys())
         self.interactions = interactions or []
+        terms = [*self.feature_names, *(f"{a}_{b}" for a, b in self.interactions)]
+        for term in terms:
+            if terms.count(term) > 1:
+                raise ValueError(f"Two terms have the same name {term!r}; rename a column.")
         self.link = link
         self.num_keypoints = num_keypoints
         self.num_vertices = num_vertices
@@ -101,18 +105,17 @@ class ANAMModule(nn.Module):
                 self.num_layers_main, self.num_neurons_main,
                 activation, dropout
             )
-            self.main_subnets[name] = subnet
+            self.main_subnets[subnet_key(name)] = subnet
 
         # Build interaction subnets
         self.interaction_subnets = nn.ModuleDict()
         for var1, var2 in self.interactions:
-            key = f"{var1}_{var2}"
             subnet = self._build_interaction_subnet(
                 var1, var2,
                 self.num_layers_interaction, self.num_neurons_interaction,
                 activation, dropout
             )
-            self.interaction_subnets[key] = subnet
+            self.interaction_subnets[subnet_key(var1, var2)] = subnet
 
         # Bias term
         self.bias = nn.Parameter(torch.zeros(1))
@@ -242,7 +245,7 @@ class ANAMModule(nn.Module):
         dispatch (and the ``[batch] -> [batch, 1]`` unsqueeze for MLP subnets)
         so :meth:`forward` and :meth:`get_main_outputs` share one code path.
         """
-        subnet = self.main_subnets[name]
+        subnet = self.main_subnets[subnet_key(name)]
         if isinstance(subnet, MonotonicSubnet):
             return subnet({name: feat})
         if isinstance(subnet, EmbeddingSubnet):
@@ -258,7 +261,7 @@ class ANAMModule(nn.Module):
 
         Shared by :meth:`forward` and :meth:`get_interaction_outputs`.
         """
-        subnet = self.interaction_subnets[f"{var1}_{var2}"]
+        subnet = self.interaction_subnets[subnet_key(var1, var2)]
         if isinstance(subnet, MonotonicSubnet):
             out = subnet({var1: x[var1], var2: x[var2]})
             return self._zero_unseen(out, (var1, var2), x)
@@ -399,7 +402,7 @@ class ANAMModule(nn.Module):
         """
         if other_feature is None:
             # Main effect
-            subnet = self.main_subnets[feature]
+            subnet = self.main_subnets[subnet_key(feature)]
 
             if isinstance(subnet, MonotonicSubnet):
                 out = subnet({feature: grid})
@@ -412,9 +415,9 @@ class ANAMModule(nn.Module):
 
         else:
             # Interaction effect
-            key = f"{feature}_{other_feature}"
+            key = subnet_key(feature, other_feature)
             if key not in self.interaction_subnets:
-                key = f"{other_feature}_{feature}"
+                key = subnet_key(other_feature, feature)
                 feature, other_feature = other_feature, feature
                 grid, other_grid = other_grid, grid
 
