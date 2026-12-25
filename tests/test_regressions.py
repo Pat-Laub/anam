@@ -484,3 +484,17 @@ def test_one_dimensional_targets():
         config = TrainingConfig(epochs=3, verbose=False)
         histories.append(train_anam(module, x, target, x, target, config=config, loss_fn=poisson_nll))
     assert histories[0] == histories[1]
+
+
+def test_choosing_again_leaves_the_fitted_model_usable(df, tmp_path):
+    X = df[["x", "z"]]
+    model = nam(interactions=[("x", "z")]).fit(
+        X, df["y"], epochs=1, random_state=0, verbose=False
+    )
+    model.rank_main_effects(
+        X, df["y"], ensemble_size=1, ensemble_epochs=1, random_state=0, verbose=False
+    )
+    model.choose(n_main=1, n_interactions=0)
+    model.save(tmp_path / "model.pt")
+    np.testing.assert_array_equal(ANAM.load(tmp_path / "model.pt").predict(X), model.predict(X))
+    assert any("Interaction" in ax.get_title() for ax in model.plot_effects().axes)
