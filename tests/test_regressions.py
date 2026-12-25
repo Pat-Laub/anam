@@ -379,3 +379,15 @@ class TestRanking:
         model.rank_main_effects(X, y2, **self.kwargs)
         fresh = ANAM().rank_main_effects(X, y2, **self.kwargs)
         pd.testing.assert_series_equal(model.main_importance_, fresh.main_importance_)
+
+
+@pytest.mark.parametrize(
+    "scores, kept",
+    [
+        ([10.0, 9.9, 9.8, 0.0], 3),
+        ([10.0, 9.8, 9.5, 9.0, 0.1, 0.0], 4),
+        ([10.0, 9.0, 0.3, 0.2, 0.1, 0.0], 2),
+    ],
+)
+def test_elbow_keeps_the_whole_plateau(scores, kept):
+    assert sparsity._find_elbow(scores) == kept
