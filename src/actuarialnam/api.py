@@ -32,6 +32,18 @@ from actuarialnam.optimizer import TrainingConfig, train_anam
 from actuarialnam.sparsity import SparsityConfig
 
 
+def _hold_out(X, y, offset, validation_split, random_state):
+    """Split the rows of ``X``, ``y`` and ``offset`` into training and validation."""
+    if offset is None:
+        split = train_test_split(
+            X, y, test_size=validation_split, random_state=random_state
+        )
+        return [*split, None, None]
+    return train_test_split(
+        X, y, offset, test_size=validation_split, random_state=random_state
+    )
+
+
 class ANAM:
     """
     Actuarial Neural Additive Model — user-facing wrapper.
@@ -475,6 +487,8 @@ class ANAM:
         validation_split,
         random_state,
         verbose,
+        offset,
+        offset_val,
     ) -> dict:
         """Stage-1 screening shared by the ranking methods and ``fit``.
 
@@ -497,14 +511,9 @@ class ANAM:
                     "or use validation_split > 0 (selection is scored on a "
                     "held-out set)."
                 )
-            idx = np.arange(len(X))
-            train_idx, val_idx = train_test_split(
-                idx, test_size=validation_split, random_state=random_state
+            X_train, X_val, y_train, y_val, offset, offset_val = _hold_out(
+                X, y, offset, validation_split, random_state
             )
-            X_train = X.iloc[train_idx]
-            y_train = y.iloc[train_idx] if hasattr(y, "iloc") else y[train_idx]
-            X_val = X.iloc[val_idx]
-            y_val = y.iloc[val_idx] if hasattr(y, "iloc") else y[val_idx]
         else:
             X_train, y_train = X, y
 
@@ -522,8 +531,8 @@ class ANAM:
         val_x = self._encode(X_val, self._candidate_feature_configs_)
         train_y = self._as_target_tensor(y_train)
         val_y = self._as_target_tensor(y_val)
-        train_offset = self._resolve_offset(X_train)
-        val_offset = self._resolve_offset(X_val)
+        train_offset = self._resolve_offset(X_train, offset)
+        val_offset = self._resolve_offset(X_val, offset_val)
 
         cfg = self._screening_config(
             ensemble_size, ensemble_epochs, ensemble_patience, verbose
@@ -583,6 +592,8 @@ class ANAM:
         validation_split: float = 0.2,
         random_state: int | None = None,
         verbose: bool = True,
+        offset=None,
+        offset_val=None,
     ) -> "ANAM":
         """
         Rank every candidate main effect by ensemble subnet variance (Stage 1).
@@ -600,7 +611,7 @@ class ANAM:
         ``"auto"`` selection) run it automatically. Scored on validation data:
         pass ``X_val``/``y_val`` explicitly, or a seeded ``validation_split``
         slice of ``(X, y)`` is held out (``validation_split=0`` with no ``X_val``
-        raises). Returns ``self``.
+        raises). ``offset``/``offset_val`` are as in :meth:`fit`. Returns ``self``.
         """
         self._screen_main_effects(
             X,
@@ -613,6 +624,8 @@ class ANAM:
             validation_split,
             random_state,
             verbose,
+            offset,
+            offset_val,
         )
         return self
 
@@ -645,6 +658,8 @@ class ANAM:
         validation_split: float = 0.2,
         random_state: int | None = None,
         verbose: bool = True,
+        offset=None,
+        offset_val=None,
     ) -> "ANAM":
         """
         Rank the interactions implied by the top main effects (Stage 2).
@@ -665,7 +680,7 @@ class ANAM:
         not commit — call :meth:`choose` (or ``fit``) to fix the final terms.
 
         Scored on validation data (see :meth:`rank_main_effects` for the
-        ``X_val``/``validation_split`` rules). Returns ``self``.
+        ``X_val``/``validation_split``/``offset`` rules). Returns ``self``.
         """
         # Stage 1: rank every candidate main effect (ensemble cached, so a prior
         # rank_main_effects() on the same data/settings is reused here).
@@ -680,6 +695,8 @@ class ANAM:
             validation_split,
             random_state,
             verbose,
+            offset,
+            offset_val,
         )
         train_x, val_x = screen["train_x"], screen["val_x"]
         train_y, val_y = screen["train_y"], screen["val_y"]
@@ -1017,16 +1034,13 @@ class ANAM:
 
         # Carve out a validation split if none was provided.
         if X_val is None and validation_split and validation_split > 0:
-            idx = np.arange(len(X))
-            train_idx, val_idx = train_test_split(
-                idx, test_size=validation_split, random_state=random_state
+            X_train, X_val, y_train, y_val, offset, offset_val = _hold_out(
+                X, y, offset, validation_split, random_state
             )
-            X_train = X.iloc[train_idx]
-            y_train = y.iloc[train_idx] if hasattr(y, "iloc") else y[train_idx]
-            X_val = X.iloc[val_idx]
-            y_val = y.iloc[val_idx] if hasattr(y, "iloc") else y[val_idx]
         else:
             X_train, y_train = X, y
+            if X_val is not None and offset is not None and offset_val is None:
+                raise ValueError("offset needs a matching offset_val for X_val.")
 
         # Each fit starts afresh; only a manual choose() survives a refit.
         if self.module_ is not None:
@@ -1057,6 +1071,8 @@ class ANAM:
                 validation_split=0.0,
                 random_state=random_state,
                 verbose=verbose,
+                offset=offset,
+                offset_val=offset_val,
             )
             if self.interactions == "auto":
                 self.rank_interactions(
@@ -1068,6 +1084,8 @@ class ANAM:
                     validation_split=0.0,
                     random_state=random_state,
                     verbose=verbose,
+                    offset=offset,
+                    offset_val=offset_val,
                 )
                 self.choose(n_main="auto", n_interactions="auto")
             else:
