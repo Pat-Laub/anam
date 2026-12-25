@@ -111,8 +111,8 @@ kept. With two lists nothing is ranked, and `fit` takes seconds. This is the way
 refit a chosen model, or to compare models with different terms.
 
 With `features="all"` or a list, `"auto"` interactions are selected from every pair
-of those columns, which can be many. Stage 1 still ranks every column of the data
-frame. To keep a column out of the ranking, drop it from the data frame.
+of those columns, which can be many. A list also limits the rankings to its
+columns.
 
 ## Cost
 

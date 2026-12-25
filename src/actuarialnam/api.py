@@ -209,11 +209,9 @@ class ANAM:
     def _candidate_columns(self, X, y) -> list[str]:
         """Return the full candidate pool: every column bar exposure/target.
 
-        Unlike :meth:`_resolve_feature_columns` this ignores ``self.features``
-        entirely — it is the universe of columns that ``"auto"``/``"all"``
-        selection screens over.
+        If ``self.features`` is a list, only its columns are candidates.
         """
-        all_cols = list(X.columns)
+        all_cols = list(X.columns if isinstance(self.features, str) else self.features)
         exclude = set()
         if self.exposure is not None:
             exclude.add(self.exposure)
@@ -672,10 +670,9 @@ class ANAM:
 
         Under strong heredity a pairwise term ``(a, b)`` is a candidate only when
         both ``a`` and ``b`` are kept main effects, so this step needs to know how
-        many mains you are keeping: ``n_main`` (an int, or ``"auto"`` for the elbow,
-        or for every feature unless ``features="auto"``) picks the top mains from
-        the Stage-1 ranking, and every within-heredity pair of
-        those is scored by how much it improves the validation loss over a
+        many mains you are keeping: ``n_main`` (an int, or ``"auto"`` for the elbow
+        under ``features="auto"`` and otherwise all of them) picks the top mains
+        from the Stage-1 ranking, and every within-heredity pair of those is scored by how much it improves the validation loss over a
         mains-only baseline. Populates ``interaction_scores_`` (a descending
         Series of Δ validation loss over the pairs that beat the baseline),
         ``baseline_val_loss_`` and the internal candidate losses backing
@@ -864,8 +861,8 @@ class ANAM:
         """Resolve the constructor ``features`` value to a concrete list.
 
         ``"auto"`` defers to the mains chosen by :meth:`choose` (already stored
-        in ``self.features_``), plus those of any listed interactions; ``"all"`` is the full candidate pool; a list is
-        honoured (dropping any exposure/target column).
+        in ``self.features_``), plus those of any listed interactions;
+        ``"all"`` is the full candidate pool; a list is honoured (dropping any exposure/target column).
         """
         if self.features == "auto":
             listed = [] if isinstance(self.interactions, str) else self.interactions
