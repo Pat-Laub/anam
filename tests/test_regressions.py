@@ -448,3 +448,21 @@ def test_auto_interactions_pair_the_listed_features():
     assert list(model._interaction_losses_) == [("a", "b")]
     model.choose()
     assert set(model.features_) == {"a", "b"}
+
+
+class TestNonFiniteLoss:
+    def test_missing_value(self, df):
+        X = df[["x", "z"]].copy()
+        X.loc[3, "x"] = np.nan
+        with pytest.raises(ValueError, match="not finite"):
+            nam().fit(X, df["y"], epochs=2, random_state=0, verbose=False)
+
+    @pytest.mark.parametrize("where", ["training", "validation"])
+    def test_zero_claim_under_gamma(self, df, where):
+        X, positive = df[["x"]], df["y"] + 1
+        zero = positive.where(positive.index > 0, 0)
+        y, y_val = (zero, positive) if where == "training" else (positive, zero)
+        with pytest.raises(ValueError, match="not finite"):
+            nam(distribution="gamma").fit(
+                X, y, X_val=X, y_val=y_val, epochs=2, random_state=0, verbose=False
+            )
