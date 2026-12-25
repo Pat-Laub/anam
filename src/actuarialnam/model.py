@@ -7,6 +7,7 @@ interactions into an interpretable additive model.
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch import Tensor
 
 from actuarialnam.subnet import EmbeddingSubnet, RunningMeanCenter, Subnet, subnet_key
@@ -223,7 +224,10 @@ class ANAMModule(nn.Module):
         else:
             # Use MLP for non-monotonic interactions
             return Subnet(
-                input_dim=2,
+                input_dim=sum(
+                    c['num_categories'] if c.get('type') == 'categorical' else 1
+                    for c in (config1, config2)
+                ),
                 num_layers=num_layers,
                 num_neurons=num_neurons,
                 activation=activation,
@@ -265,13 +269,15 @@ class ANAMModule(nn.Module):
         if isinstance(subnet, MonotonicSubnet):
             out = subnet({var1: x[var1], var2: x[var2]})
             return self._zero_unseen(out, (var1, var2), x)
-        feat1 = x[var1]
-        feat2 = x[var2]
-        if feat1.dim() == 1:
-            feat1 = feat1.unsqueeze(-1)
-        if feat2.dim() == 1:
-            feat2 = feat2.unsqueeze(-1)
-        out = subnet(torch.cat([feat1, feat2], dim=-1).float())
+        inputs = []
+        for name in (var1, var2):
+            config = self.feature_configs[name]
+            if config.get('type') == 'categorical':
+                codes = x[name].reshape(-1).long()
+                inputs.append(F.one_hot(codes, config['num_categories']))
+            else:
+                inputs.append(x[name].reshape(-1, 1))
+        out = subnet(torch.cat(inputs, dim=-1).float())
         return self._zero_unseen(out, (var1, var2), x)
 
     def forward(
@@ -418,20 +424,15 @@ class ANAMModule(nn.Module):
                 feature, other_feature = other_feature, feature
                 grid, other_grid = other_grid, grid
 
-            subnet = self.interaction_subnets[key]
-
             # Create meshgrid
             N, M = len(grid), len(other_grid)
             g1, g2 = torch.meshgrid(grid, other_grid, indexing='ij')
             g1_flat = g1.reshape(-1)
             g2_flat = g2.reshape(-1)
 
-            if isinstance(subnet, MonotonicSubnet):
-                out = subnet({feature: g1_flat, other_feature: g2_flat})
-            else:
-                combined = torch.stack([g1_flat, g2_flat], dim=-1)
-                out = subnet(combined)
-
+            out = self._eval_interaction_subnet(
+                feature, other_feature, {feature: g1_flat, other_feature: g2_flat}
+            )
             return out.squeeze(-1).reshape(N, M)
 
     def project_monotonicity(self):

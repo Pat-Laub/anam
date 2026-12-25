@@ -111,7 +111,7 @@ its interactions:
 
 ## Interactions
 
-An interaction is a network with two inputs, with the same default sizes,
+An interaction is a network of both factors, with the same default sizes,
 centred and scaled as above:
 
 $$
@@ -128,11 +128,8 @@ separately from the main effects.
 
 !!! note "Categorical factors in interactions"
 
-    Here a categorical factor enters as its integer code, not as an embedding.
-    With two levels this loses nothing. With more, the network sees the levels
-    as points on a line in sorted order, so it needs more capacity to treat
-    neighbouring levels differently. For a factor with an obvious order, name
-    the levels so that they sort that way.
+    A categorical factor enters one-hot encoded, with one input per level, so
+    the order of the levels does not matter. A continuous factor is one input.
 
 The model stops at pairs. Higher-order interactions could not be plotted, and
 the plots are the point.

@@ -75,7 +75,7 @@ class Subnet(nn.Module):
     allows independent control of magnitude after centering.
 
     Args:
-        input_dim: Number of input features (1 for main effects, 2 for interactions)
+        input_dim: Number of inputs (one per continuous feature, one per level of a categorical)
         num_layers: Number of hidden layers
         num_neurons: Number of neurons in first hidden layer (decreases linearly)
         activation: Activation function name ('leaky_relu', 'relu', 'tanh', 'elu')
