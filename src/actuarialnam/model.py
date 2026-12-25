@@ -268,7 +268,7 @@ class ANAMModule(nn.Module):
             feat1 = feat1.unsqueeze(-1)
         if feat2.dim() == 1:
             feat2 = feat2.unsqueeze(-1)
-        out = subnet(torch.cat([feat1, feat2], dim=-1))
+        out = subnet(torch.cat([feat1, feat2], dim=-1).float())
         return self._zero_unseen(out, (var1, var2), x)
 
     def forward(
