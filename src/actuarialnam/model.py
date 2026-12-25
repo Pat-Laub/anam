@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from actuarialnam.subnet import Subnet, EmbeddingSubnet
+from actuarialnam.subnet import EmbeddingSubnet, RunningMeanCenter, Subnet
 from actuarialnam.lattice import MonotonicSubnet
 
 
@@ -127,6 +127,23 @@ class ANAMModule(nn.Module):
         if torch.isfinite(bias):
             with torch.no_grad():
                 self.bias.fill_(bias.item())
+
+    def center(self, x: dict[str, Tensor]):
+        """Center each shape function on its exact mean over ``x``."""
+
+        def set_mean(layer, args):
+            layer.running_mean = args[0].mean(dim=0)
+
+        hooks = [
+            layer.register_forward_pre_hook(set_mean)
+            for layer in self.modules()
+            if isinstance(layer, RunningMeanCenter)
+        ]
+        self.eval()
+        with torch.no_grad():
+            self(x)
+        for hook in hooks:
+            hook.remove()
 
     def _build_main_subnet(
         self, name: str, config: dict,

@@ -82,10 +82,10 @@ Without centring the model would not be identifiable: adding a constant to
 $s_j$ and taking it off $\beta$ changes nothing. So each shape function has
 mean zero over the training data, and $\beta$ holds the overall level.
 
-During training, $m_j$ is the mean of $f_j$ over the batch. For prediction it
-is a running mean over the batches, $m \leftarrow 0.9 \, m + 0.1 \, \overline{f}$:
+Within an epoch, $m_j$ is the mean of $f_j$ over the batch. After each epoch, and
+so for validation and prediction, it is the mean over all the training data:
 
-::: actuarialnam.subnet.RunningMeanCenter.forward
+::: actuarialnam.ANAMModule.center
 
 Only the mean is taken off. A batch normalisation layer would also divide by
 the standard deviation, which would hide how large each effect is.

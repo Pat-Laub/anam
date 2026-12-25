@@ -305,6 +305,8 @@ def train_anam(
         avg_train_loss = epoch_loss / n_batches
         history['train_loss'].append(avg_train_loss)
 
+        model.center(train_x)
+
         # Validation
         if val_x is not None:
             val_loss = evaluate(model, val_x, val_y, loss_fn, val_offset)
