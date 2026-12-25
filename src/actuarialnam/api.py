@@ -349,20 +349,21 @@ class ANAM:
             )
         return [tuple(pair) for pair in self.interactions]
 
-    def _encode(self, X, columns: list[str] | None = None) -> dict[str, Tensor]:
+    def _encode(self, X, feature_configs: dict | None = None) -> dict[str, Tensor]:
         """Transform a raw DataFrame into the module's input dict of tensors.
 
-        Encodes ``self.feature_names_`` by default, or an explicit ``columns``
-        subset/superset (used during screening to encode the full candidate
-        pool before the final feature set is known).
+        Encodes the columns of ``self.feature_configs_`` by default, or those of
+        an explicit ``feature_configs`` (used during screening to encode the full
+        candidate pool, whatever the final feature set is).
         """
-        columns = columns if columns is not None else self.feature_names_
-        if columns is None:
+        if feature_configs is None:
+            feature_configs = self.feature_configs_
+        if not feature_configs:
             raise RuntimeError("Model is not built yet; call fit() first.")
 
         x: dict[str, Tensor] = {}
-        for col in columns:
-            if col in self.categorical_features_:
+        for col, config in feature_configs.items():
+            if config["type"] == "categorical":
                 encoder = self.encoders_[col]
                 codes = encoder.transform(X[[col]].to_numpy(dtype=object)).ravel()
                 # Unseen categories (-1) map to the reserved final slot.
@@ -517,8 +518,8 @@ class ANAM:
             self._candidate_feature_configs_ = dict(self.feature_configs_)
 
         # Encode train/val once over the whole candidate pool.
-        train_x = self._encode(X_train, candidate_cols)
-        val_x = self._encode(X_val, candidate_cols)
+        train_x = self._encode(X_train, self._candidate_feature_configs_)
+        val_x = self._encode(X_val, self._candidate_feature_configs_)
         train_y = self._as_target_tensor(y_train)
         val_y = self._as_target_tensor(y_val)
         train_offset = self._resolve_offset(X_train)

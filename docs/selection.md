@@ -94,13 +94,13 @@ rely on it.
 
 After `choose`, `fit` runs Stage 3 on the chosen terms.
 
-!!! warning "Rank before you fit"
+!!! warning "Rank with a new model"
 
-    `fit` keeps the preprocessing of only the factors in the final model, so
-    ranking again with the same object can fail. To rank again, start with a
-    new `ANAM`. Do the same for new data: saved rankings are reused when the
-    columns, the number of rows and the settings match, without checking the
-    values.
+    Start with a new `ANAM` to rank other data: saved rankings are reused when
+    the columns, the number of rows and the settings match, without checking
+    the values. Do the same if the model was loaded from a file, or fitted
+    without selection. Ranking replaces the preprocessing of such a model, which
+    changes its predictions.
 
 ## Skipping stages
 
