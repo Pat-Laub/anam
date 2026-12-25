@@ -62,6 +62,19 @@ class TestInitBias:
         assert model.baseline_val_loss_ < 10
 
 
+def test_screening_uses_identity_link():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"x": rng.normal(size=1000), "z": rng.normal(size=1000)})
+    y = (X["x"] - 5).rename("y")
+    model = ANAM("gaussian").rank_interactions(
+        X, y, n_main=2, ensemble_size=1, ensemble_epochs=200,
+        random_state=0, verbose=False,
+    )
+    assert model.main_importance_["x"] == pytest.approx(1, abs=0.2)
+    assert model.baseline_val_loss_ < 0.1
+    assert max(model._interaction_losses_.values()) < 0.1
+
+
 class TestUnseenCategory:
     def test_has_zero_effect(self, df):
         model = nam(interactions=[("x", "c")]).fit(
