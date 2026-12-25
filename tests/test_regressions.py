@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 import torch
 
-from actuarialnam import ANAM, SparsityConfig
+from actuarialnam import ANAM, SparsityConfig, sparsity
 from actuarialnam.optimizer import compute_smoothness_penalties
 
 
@@ -222,3 +222,42 @@ def test_monotone_effect_never_reverses():
     )
     _, effect = model.effect("x")
     assert np.diff(effect).min() >= -1e-6
+
+
+class TestOffset:
+    @pytest.fixture
+    def counts(self):
+        rng = np.random.default_rng(0)
+        offset = rng.normal(0, 1.5, 1000)
+        X = pd.DataFrame({"x": rng.normal(size=1000), "expo": np.exp(offset)})
+        y = pd.Series(rng.poisson(np.exp(0.5 * X["x"] + offset)).astype(float))
+        return X, y, offset
+
+    def test_stays_with_its_rows(self, counts):
+        X, y, offset = counts
+        kwargs = dict(epochs=5, random_state=0, verbose=False)
+        by_offset = nam().fit(X[["x"]], y, offset=offset, **kwargs)
+        by_column = nam(exposure="expo").fit(X, y, **kwargs)
+        assert by_offset.history_["val_loss"] == pytest.approx(
+            by_column.history_["val_loss"], rel=1e-4
+        )
+
+    def test_reaches_the_screening(self, counts, monkeypatch):
+        X, y, offset = counts
+        seen = {}
+
+        def fake_ensemble(feature_configs, *args, **kwargs):
+            seen.update(kwargs)
+            return [dict.fromkeys(feature_configs, 1.0)]
+
+        monkeypatch.setattr(sparsity, "train_ensemble_main_effects", fake_ensemble)
+        ANAM(interactions=[]).fit(
+            X[["x"]], y, offset=offset, epochs=1, random_state=0, verbose=False
+        )
+        assert len(seen["train_offset"]) == 800
+        assert len(seen["val_offset"]) == 200
+
+    def test_needs_validation_offset(self, counts):
+        X, y, offset = counts
+        with pytest.raises(ValueError, match="offset_val"):
+            nam().fit(X[["x"]], y, X_val=X[["x"]], y_val=y, offset=offset, epochs=1)
