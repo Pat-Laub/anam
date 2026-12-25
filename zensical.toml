@@ -1,6 +1,7 @@
 [project]
 site_name = "actuarialnam"
 site_description = "Actuarial Neural Additive Model: interpretable deep learning for insurance pricing"
+site_url = "https://laub.au/anam/"
 repo_url = "https://github.com/Pat-Laub/anam"
 docs_dir = "docs"
 site_dir = "site"

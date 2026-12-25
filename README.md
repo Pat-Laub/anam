@@ -29,6 +29,7 @@ additive structure the package adds the requirements of a pricing model:
 It supports Poisson, gamma and Gaussian responses. This is the reference
 implementation of the model in
 [Laub, Pho & Wong (2026)](https://doi.org/10.1016/j.insmatheco.2026.103270).
+The documentation is at [laub.au/anam](https://laub.au/anam/).
 
 ## Install
 
@@ -124,8 +125,9 @@ cd anam
 uv run pytest
 ```
 
-The docs site explains the model equation by equation, each followed by the code
-that computes it. Build it with [Zensical](https://zensical.org):
+The [docs site](https://laub.au/anam/) explains the model equation by equation, each
+followed by the code that computes it. Every push to `main` rebuilds it. To preview
+it locally with [Zensical](https://zensical.org):
 
 ```bash
 uv run --group docs zensical serve
