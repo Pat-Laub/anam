@@ -32,9 +32,9 @@ def _find_elbow(scores) -> int:
     Returns the number of leading items to keep. The elbow is the point of
     maximum perpendicular distance from the chord joining the first and last
     score — the mechanical version of eyeballing the kink in a scree plot.
-    For a high-plateau-then-cliff profile that point sits at the *bottom* of
-    the cliff (the first low value), so the count kept is the plateau before
-    it: the elbow index itself.
+    If that point is below the chord it is the *bottom* of the cliff (the first
+    low value), and the items before it are kept. If it is above the chord it
+    is the end of the plateau, and is kept too.
 
     Guard rails:
     - Fewer than 3 scores → keep all of them (the elbow is ill-defined).
@@ -66,7 +66,8 @@ def _find_elbow(scores) -> int:
     if denom == 0:
         return n
 
-    distances = np.abs(dy * (x - x0) - dx * (y - y0)) / denom
+    heights = (dx * (y - y0) - dy * (x - x0)) / denom
+    distances = np.abs(heights)
 
     # Near-collinear (flat or perfectly linear) profile: no meaningful elbow.
     score_range = float(y.max() - y.min())
@@ -78,9 +79,8 @@ def _find_elbow(scores) -> int:
     rev_idx = int(np.argmax(distances[::-1]))
     elbow_idx = n - 1 - rev_idx
 
-    # The plateau kept is everything strictly above the cliff bottom, i.e. the
-    # elbow index itself; guarantee at least one item survives.
-    return max(elbow_idx, 1)
+    # Guarantee at least one item survives.
+    return max(elbow_idx + int(heights[elbow_idx] > 0), 1)
 
 
 @dataclass

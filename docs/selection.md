@@ -82,7 +82,8 @@ matter.
 
 The package adds an **elbow rule** for when you want a default. `"auto"`, which
 is what `fit` uses if you do not choose, draws a line from the largest score to
-the smallest, finds the score farthest from it, and keeps the ones before:
+the smallest, finds the score farthest from it, and keeps the ones before. If
+that score is above the line, it is kept too:
 
 ??? info "`_find_elbow`"
 
