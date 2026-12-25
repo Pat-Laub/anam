@@ -8,7 +8,12 @@ import torch
 
 from actuarialnam import ANAM, ANAMModule, SparsityConfig, api, sparsity
 from actuarialnam.lattice import Lattice, Lattice1D, dykstra_projection
-from actuarialnam.optimizer import compute_smoothness_penalties, train_anam
+from actuarialnam.losses import poisson_nll
+from actuarialnam.optimizer import (
+    TrainingConfig,
+    compute_smoothness_penalties,
+    train_anam,
+)
 from actuarialnam.utils import plot_interaction_heatmap
 
 
@@ -466,3 +471,16 @@ class TestNonFiniteLoss:
             nam(distribution="gamma").fit(
                 X, y, X_val=X, y_val=y_val, epochs=2, random_state=0, verbose=False
             )
+
+
+def test_one_dimensional_targets():
+    rng = torch.Generator().manual_seed(0)
+    x = {"x": torch.randn(200, generator=rng)}
+    y = torch.poisson(torch.exp(x["x"]), generator=rng)
+    histories = []
+    for target in [y, y[:, None]]:
+        torch.manual_seed(0)
+        module = ANAMModule({"x": {"type": "continuous", "bounds": (-3.0, 3.0)}})
+        config = TrainingConfig(epochs=3, verbose=False)
+        histories.append(train_anam(module, x, target, x, target, config=config, loss_fn=poisson_nll))
+    assert histories[0] == histories[1]
