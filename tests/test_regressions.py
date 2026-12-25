@@ -436,3 +436,15 @@ def test_auto_features_include_those_of_a_listed_pair(df, monkeypatch):
         df[["x", "z", "c"]], df["y"], epochs=1, random_state=0, verbose=False
     )
     assert model.features_ == ["x", "z"]
+
+
+def test_auto_interactions_pair_the_listed_features():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(400, 5)), columns=list("abcde"))
+    y = pd.Series(rng.poisson(np.exp(X["c"] + X["d"])).astype(float))
+    model = ANAM(features=["a", "b"]).rank_interactions(
+        X, y, ensemble_size=1, ensemble_epochs=20, random_state=0, verbose=False
+    )
+    assert list(model._interaction_losses_) == [("a", "b")]
+    model.choose()
+    assert set(model.features_) == {"a", "b"}
