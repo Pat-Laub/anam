@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from actuarialnam import ANAM, ANAMModule, SparsityConfig, api, sparsity
-from actuarialnam.lattice import Lattice, Lattice1D
+from actuarialnam.lattice import Lattice, Lattice1D, dykstra_projection
 from actuarialnam.optimizer import compute_smoothness_penalties, train_anam
 from actuarialnam.utils import plot_interaction_heatmap
 
@@ -416,3 +416,11 @@ def test_lattice_at_its_upper_end():
     surface = Lattice(40, 40, "increasing", "increasing")
     surface.lattice_params.data = (torch.arange(40.0)[:, None] + torch.arange(40.0)).ravel()
     assert surface([torch.tensor([39.0]), torch.tensor([39.0])]).item() == 78
+
+
+def test_projection_is_exactly_monotone():
+    params = 10 * torch.randn(36, generator=torch.Generator().manual_seed(0))
+    projected = dykstra_projection(params, 6, 6, "increasing", "decreasing", max_iter=5)
+    steps = projected.view(6, 6)
+    assert (steps.diff(dim=0) >= 0).all()
+    assert (steps.diff(dim=1) <= 0).all()
