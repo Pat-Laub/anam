@@ -1409,7 +1409,7 @@ class ANAM:
 
         if features is None:
             terms = [(name, None) for name in self.feature_names_]
-            terms += [(a, b) for (a, b) in self.interactions_]
+            terms += self.module_.interactions
         else:
             terms = []
             for item in features:
@@ -1515,7 +1515,7 @@ class ANAM:
             "categorical_features_": self.categorical_features_,
             "continuous_features_": self.continuous_features_,
             "features_": self.features_,
-            "interactions_": self.interactions_,
+            "interactions_": self.module_.interactions,
             "link_": self.link_,
             # Engine weights + cached interpretation state.
             "state_dict": self.module_.state_dict(),
