@@ -236,7 +236,7 @@ def train_anam(
         val_offset: Optional offset for validation data
         config: Training configuration
         loss_fn: Loss function (defaults to gamma_nll)
-        device: Torch device
+        device: Torch device to train on (the model is moved back afterwards)
 
     Returns:
         Training history dict with 'train_loss' and 'val_loss' lists
@@ -246,6 +246,7 @@ def train_anam(
     device = device or torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     # Move model to device
+    original_device = next(model.parameters()).device
     model = model.to(device)
 
     # Move data to device
@@ -325,6 +326,7 @@ def train_anam(
                 print(f"Epoch {epoch + 1}: train_loss={avg_train_loss:.4f}")
 
     early_stopping.restore_best(model)
+    model.to(original_device)
 
     return history
 
