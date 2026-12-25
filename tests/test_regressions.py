@@ -261,3 +261,19 @@ class TestOffset:
         X, y, offset = counts
         with pytest.raises(ValueError, match="offset_val"):
             nam().fit(X[["x"]], y, X_val=X[["x"]], y_val=y, offset=offset, epochs=1)
+
+
+def test_decreasing_mirrors_increasing():
+    rng = np.random.default_rng(0)
+    x = rng.uniform(-2, 2, 1000)
+    y = pd.Series(rng.poisson(np.exp(0.8 * x)).astype(float))
+    up, down = (
+        nam(monotone={"x": direction})
+        .fit(
+            pd.DataFrame({"x": sign * x}), y,
+            epochs=100, validation_split=0, random_state=0, verbose=False,
+        )
+        .effect("x")[1]
+        for sign, direction in [(1, "increasing"), (-1, "decreasing")]
+    )
+    np.testing.assert_allclose(down[::-1], up, atol=0.05)
