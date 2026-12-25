@@ -356,3 +356,26 @@ def test_smoothing_a_constant_column(df, monotone):
         X, df["y"], epochs=2, random_state=0, verbose=False
     )
     assert np.isfinite(model.predict(X)).all()
+
+
+class TestRanking:
+    kwargs = dict(ensemble_size=1, ensemble_epochs=30, random_state=0, verbose=False)
+
+    def test_leaves_the_fitted_model_alone(self, df, tmp_path):
+        model = nam(features=["x", "c"]).fit(
+            df, df["y"], epochs=2, random_state=0, verbose=False
+        )
+        model.save(tmp_path / "model.pt")
+        model = ANAM.load(tmp_path / "model.pt")
+        before = model.predict(df[["x", "c"]])
+        model.rank_main_effects(df[["x", "z", "c"]], df["y"], **self.kwargs)
+        np.testing.assert_array_equal(model.predict(df[["x", "c"]]), before)
+
+    def test_notices_new_data(self, df):
+        X = df[["x", "z"]]
+        rng = np.random.default_rng(0)
+        y1, y2 = (pd.Series(rng.poisson(np.exp(X[c])).astype(float)) for c in X)
+        model = ANAM().rank_main_effects(X, y1, **self.kwargs)
+        model.rank_main_effects(X, y2, **self.kwargs)
+        fresh = ANAM().rank_main_effects(X, y2, **self.kwargs)
+        pd.testing.assert_series_equal(model.main_importance_, fresh.main_importance_)
