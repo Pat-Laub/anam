@@ -125,7 +125,14 @@ def dykstra_projection(
         if torch.max(torch.abs(x - x_old)) < tol:
             break
 
-    return x.view(-1)
+    # Remove the small violations left by stopping early
+    for dim, monotonicity in enumerate((monotonicity_dim1, monotonicity_dim2)):
+        if monotonicity == "increasing":
+            x = x.cummax(dim).values
+        elif monotonicity == "decreasing":
+            x = x.cummin(dim).values
+
+    return x.reshape(-1)
 
 
 def project_monotonic_1d(
