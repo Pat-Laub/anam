@@ -126,6 +126,21 @@ class TestRefit:
             assert model.main_importance_.index[0] == name
 
 
+    def test_rank_after_fit_without_categorical(self, df):
+        X, y = df[["x", "z", "c"]], df["y"]
+        kwargs = dict(ensemble_size=1, ensemble_epochs=1, random_state=0, verbose=False)
+        model = ANAM().rank_main_effects(X, y, **kwargs)
+        model.choose(n_main=2, n_interactions=0)
+        assert set(model.features_) == {"x", "z"}
+        model.fit(X, y, epochs=1, random_state=0, verbose=False)
+        before = model.predict(X)
+
+        model.rank_interactions(X, y, n_main=3, **kwargs)
+        pairs = {frozenset(p) for p in model._interaction_losses_}
+        assert pairs == {frozenset("xz"), frozenset("xc"), frozenset("zc")}
+        np.testing.assert_array_equal(model.predict(X), before)
+
+
 class TestConfigErrors:
     @pytest.mark.parametrize(
         "monotone", [{"typo": "increasing"}, {"x": "decreasng"}, {"c": "increasing"}]
