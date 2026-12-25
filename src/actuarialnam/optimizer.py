@@ -7,6 +7,8 @@ Includes training loops with support for:
 - Early stopping
 """
 
+import math
+
 import torch
 from torch import Tensor
 from torch.utils.data import DataLoader, TensorDataset
@@ -314,6 +316,14 @@ def train_anam(
         # Validation
         if val_x is not None:
             val_loss = evaluate(model, val_x, val_y, loss_fn, val_offset)
+        stopping_loss = avg_train_loss if val_x is None else val_loss
+        if early_stopping.best_loss is None and not math.isfinite(stopping_loss):
+            raise ValueError(
+                "The loss is not finite. Check for missing values and for responses "
+                "that the distribution does not allow, such as zeros under gamma."
+            )
+
+        if val_x is not None:
             history['val_loss'].append(val_loss)
 
             # Early stopping check
