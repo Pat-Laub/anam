@@ -302,3 +302,12 @@ def test_training_on_a_gpu_leaves_the_model_on_the_cpu(df, monkeypatch):
     )
     assert np.isfinite(model.predict(df)).all()
     assert np.isfinite(model.effect("x", "z")[2]).all()
+
+
+def test_pair_of_categoricals(df):
+    X = df[["x", "c"]].assign(d=np.where(df["z"] > 0, "u", "v"))
+    model = nam(interactions=[("c", "d")]).fit(
+        X, df["y"], epochs=2, random_state=0, verbose=False
+    )
+    assert np.isfinite(model.predict(X)).all()
+    assert model.effect("c", "d")[2].shape == (3, 2)
