@@ -229,8 +229,10 @@ class PWLCalibration(nn.Module):
         self.register_buffer("keypoints", keypoints)
 
         # Learnable output values at keypoints
-        # Initialize linearly from output_min to output_max
+        # Initialize linearly over [output_min, output_max]
         initial_outputs = torch.linspace(self.output_min, self.output_max, num_keypoints)
+        if monotonicity == "decreasing":
+            initial_outputs = initial_outputs.flip(0)
         self.keypoint_outputs = nn.Parameter(initial_outputs)
 
     def forward(self, x: Tensor) -> Tensor:
