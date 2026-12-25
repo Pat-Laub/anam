@@ -17,7 +17,7 @@ Gupta et al., 2016).
 <figure markdown="span">
   ![The calibrator and lattice of a monotone effect, and the effect of power with and without the constraint](figures/monotone-light.svg#only-light)
   ![The calibrator and lattice of a monotone effect, and the effect of power with and without the constraint](figures/monotone-dark.svg#only-dark)
-  <figcaption markdown="span">The effect of vehicle power, fitted to 10,000 simulated policies. The network dips below 50 kW, although the true effect increases everywhere. It dipped somewhere for all four random seeds we tried. The lattice is flat there instead. Its effect is the calibrator (left) followed by the lattice (centre), then centred and scaled.</figcaption>
+  <figcaption markdown="span">The effect of vehicle power, fitted to 10,000 simulated policies. The network dips below 50 kW, although the true effect increases everywhere. It dipped somewhere for three of the four random seeds we tried. The lattice is flat there instead. Its effect is the calibrator (left) followed by the lattice (centre), then centred and scaled.</figcaption>
 </figure>
 
 ## The lattice
@@ -115,7 +115,8 @@ every interaction with `bm` increase in it, and so does the prediction.
 
 These constraints overlap when both factors are monotone, so the projection
 uses Dykstra's algorithm. It projects onto one constraint at a time and
-repeats, up to 100 times or until nothing moves by more than $10^{-6}$.
+repeats, up to 100 times or until nothing moves by more than $10^{-6}$. Any small
+violation that is left is then removed, so the result is exactly monotone.
 
 ??? info "`dykstra_projection`"
 

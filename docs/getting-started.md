@@ -98,12 +98,12 @@ model.main_importance_.round(4)
 ```
 
 ```text
-bm       0.0644
-ageph    0.0488
-power    0.0363
-fuel     0.0100
+bm       0.0647
+ageph    0.0500
+power    0.0365
+fuel     0.0104
 use      0.0006
-agec     0.0004
+agec     0.0003
 ```
 
 There are clearly four factors that matter and two that do not. Next, rank the
@@ -116,9 +116,10 @@ model.interaction_scores_.round(5)
 ```
 
 ```text
-(ageph, power)    0.00195
-(power, fuel)     0.00004
+(ageph, power)    0.00199
+(power, fuel)     0.00008
 (bm, power)       0.00003
+(bm, ageph)       0.00002
 ```
 
 One pair improves the validation loss far more than the others, so keep four
@@ -148,7 +149,7 @@ ANAM(
 
 ```python
 expected = model.predict(test)
-expected.sum()         # 2804.4
+expected.sum()         # 2832.2
 test["nclaims"].sum()  # 2784
 ```
 

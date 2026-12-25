@@ -74,12 +74,12 @@ def fitted():
 
 
 @cache
-def fit_main(monotone=None, smoothness=0.0):
+def fit_main(monotone=None, smoothness=0.0, seed=1):
     """A model of the four main effects only, fitted to 10,000 of the training policies."""
     train = TRAIN[:10_000]
     model = ANAM(exposure="expo", features=["ageph", "bm", "power", "fuel"], interactions=[], smoothness=smoothness,
                  monotone={monotone: "increasing"} if monotone else None)
-    return model.fit(train, train["nclaims"], batch_size=1000, **FIT)
+    return model.fit(train, train["nclaims"], batch_size=1000, **{**FIT, "random_state": seed})
 
 
 def true_main(name, grid):
@@ -141,7 +141,7 @@ def fig_anatomy(th):
 
 def fig_monotone(th):
     fig, axs = setup(th, (8, 3.1), ncols=3, width_ratios=[1, 1, 1.35])
-    free, mono = fit_main(), fit_main(monotone="power")
+    free, mono = fit_main(seed=3), fit_main(monotone="power", seed=3)
     net = mono.module_.main_subnets["power"]
     keypoints = net.calibrators["power"].keypoints.reshape(-1, 1)
     axs[0].plot(mono.scalers_["power"].inverse_transform(keypoints), net.calibrators["power"].keypoint_outputs.detach(),

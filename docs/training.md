@@ -90,22 +90,23 @@ weight $\omega_{\mathrm{mc}}$, which is $10^{-4}$ by default.
 This matters more than it may seem, because the two penalties pull against each
 other. The smoothness penalty applies only to main effects, so a heavy weight
 pushes them into the interactions, where curvature is free. And the clarity
-penalty is a product, so it is zero when $s_j$ is zero: with too heavy a
-weight, the whole main effect can move into the interaction.
+penalty is a product, so it is zero when either $s_j$ or $h_{jk}$ is zero: with
+too heavy a weight, one of the two can vanish.
 
 Here is the variance of each term in four fits of the example, with the same
 data and the same four main effects and interaction:
 
 | `smoothness` | `marginal_clarity` | `ageph` | `power` | `ageph` × `power` | Validation loss |
 |---|---|---|---|---|---|
-| $10^{-4}$ | $10^{-2}$ | 0.035 | 0.020 | 0.026 | 0.3942 |
-| $10^{-4}$ | 0 | 0.010 | 0.010 | 0.034 | 0.3941 |
-| $10^{-2}$ | $10^{-4}$ | 0.000 | 0.000 | 0.075 | 0.3943 |
-| $10^{-4}$ | 1 | 0.000 | 0.000 | 0.082 | 0.3942 |
+| $10^{-4}$ | $10^{-2}$ | 0.038 | 0.022 | 0.025 | 0.3942 |
+| $10^{-4}$ | 0 | 0.025 | 0.016 | 0.027 | 0.3942 |
+| $10^{-2}$ | $10^{-4}$ | 0.000 | 0.000 | 0.089 | 0.3942 |
+| $10^{-4}$ | 1 | 0.041 | 0.025 | 0.004 | 0.3950 |
 
-All four predict equally well, but in the last two the main effects have
-vanished. The first is the closest to the truth. The validation loss cannot
-tell them apart, so look at [`importance`](reading.md#importance): if a main
+The first three predict equally well, but in the third the main effects have
+vanished. In the last the interaction almost has, and with another random seed
+the main effects vanished instead. The validation loss cannot tell the first
+three apart, so look at [`importance`](reading.md#importance): if a main
 effect is almost zero but one of its interactions is large, lower `smoothness`
 or bring `marginal_clarity` back towards $10^{-2}$.
 

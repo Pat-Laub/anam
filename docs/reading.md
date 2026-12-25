@@ -45,11 +45,11 @@ pd.Series(np.exp(values), levels).round(2)
 ```
 
 ```text
-diesel    1.17
-petrol    0.93
+diesel    1.16
+petrol    0.94
 ```
 
-Diesel cars have 1.25 times the claim rate of petrol cars. The data were
+Diesel cars have 1.24 times the claim rate of petrol cars. The data were
 simulated with $\mathrm{e}^{0.2} \approx 1.22$.
 
 For a continuous factor `effect` returns 100 points over the range of the
@@ -83,11 +83,11 @@ model.predict_components(policy).round(2)
 
 ```text
      bm  ageph  power  fuel  ageph_power  bias  offset
-0 -0.03   0.53   0.22  0.16         0.61 -1.55   -0.22
+0 -0.04   0.56   0.22  0.15         0.63 -1.55   -0.22
 ```
 
 The columns add up to $\log \mu$, and its exponential is
-`model.predict(policy)`, 0.75 expected claims. This is the policy on the
+`model.predict(policy)`, 0.78 expected claims. This is the policy on the
 [home page](index.md). Most of its expected claims come from the driver's age,
 and from that age combined with a powerful car.
 
